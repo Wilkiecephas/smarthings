@@ -10,7 +10,9 @@ export const THEMES = [
   { id: 'telecom', label: 'Signal Pulse (Telecom)', icon: '📡', group: 'Business' },
   { id: 'hospital', label: 'Clinical Frost (Hospital)', icon: '🏥', group: 'Business' },
   { id: 'industrial', label: 'Safety Amber (Factory)', icon: '🏭', group: 'Business' },
-  { id: 'greenhouse', label: 'Botanical Glass (Agri)', icon: '🌾', group: 'Business' },
+  { id: 'greenhouse', label: 'Botanical Glass (Agriculture)', icon: '🌾', group: 'Business' },
+  { id: 'transportation', label: 'Transit Sky (Transportation)', icon: '🚆', group: 'Business' },
+  { id: 'mining', label: 'Earth Ochre (Mining)', icon: '⛏️', group: 'Business' },
   { id: 'datacenter', label: 'Matrix Vault (Datacenter)', icon: '🏢', group: 'Business' }
 ];
 
@@ -101,8 +103,8 @@ export const PREMISE_MODELS = {
   },
   greenhouse: {
     id: 'greenhouse',
-    name: 'Smart Agriculture & Greenhouse',
-    shortName: 'Smart Greenhouse',
+    name: 'Agriculture & Smart Farm',
+    shortName: 'Agriculture',
     icon: '🌾',
     svgIcon: 'leaf',
     recommendedTheme: 'greenhouse',
@@ -138,16 +140,58 @@ export const PREMISE_MODELS = {
       { id: 'pdu', name: '3-Phase PDU', icon: 'zap', tint: 'emerald', clearance: 'Power', sensors: ['zmpt101b', 'acs712_20', 'flame_ir'], actuators: ['mainsBreaker', 'sumpPump'] },
       { id: 'cage', name: 'Biometric Cage', icon: 'shield', tint: 'violet', clearance: 'Secure', sensors: ['rcwl0516', 'hcsr501', 'hcsr04'], actuators: ['maglock', 'alarmSiren', 'floodlights'] }
     ]
+  },
+  transportation: {
+    id: 'transportation',
+    name: 'Transportation & Fleet Logistics',
+    shortName: 'Transportation',
+    icon: '🚆',
+    svgIcon: 'activity',
+    recommendedTheme: 'transportation',
+    tagline: 'Fleet dispatch yard, EV/fuel bay metering, cold-chain cargo monitoring & gate access security.',
+    scenes: [
+      { id: 'dispatch_active', label: 'Active Dispatch', icon: 'activity', tint: 'cyan', desc: 'Gate unlocked, bay ventilation ON, cold-chain cooling', actuators: { maglock: false, exhaustFan: true, inverterAc: true, floodlights: false }, targetTemp: 20.0 },
+      { id: 'ev_charging', label: 'Depot Charging', icon: 'zap', tint: 'emerald', desc: 'High-current charging bay live, thermal cooling ON', actuators: { mainsBreaker: true, inverterAc: true, exhaustFan: true }, targetTemp: 22.0 },
+      { id: 'yard_lockdown', label: 'Night Yard Lock', icon: 'shield', tint: 'indigo', desc: 'Lock depot gates, floodlights ON, perimeter armed', actuators: { maglock: true, floodlights: true, nightGuard: true }, targetTemp: 23.0 }
+    ],
+    zones: [
+      { id: 'dispatch', name: 'Fleet Dispatch Bay', icon: 'activity', tint: 'cyan', clearance: 'Operations', sensors: ['hcsr04', 'rcwl0516', 'hcsr501'], actuators: ['floodlights', 'maglock'] },
+      { id: 'charging', name: 'EV Charging & Fuel', icon: 'zap', tint: 'emerald', clearance: 'Power', sensors: ['zmpt101b', 'acs712_20', 'mq2'], actuators: ['mainsBreaker', 'exhaustFan'] },
+      { id: 'coldchain', name: 'Cold-Chain Cargo', icon: 'snowflake', tint: 'indigo', clearance: 'Thermal', sensors: ['dht22', 'ds18b20', 'reed_switch'], actuators: ['inverterAc', 'alarmSiren'] },
+      { id: 'gate', name: 'Gate & Weighbridge', icon: 'lock', tint: 'amber', clearance: 'Security', sensors: ['hcsr04', 'reed_switch', 'bh1750'], actuators: ['maglock', 'floodlights'] }
+    ]
+  },
+  mining: {
+    id: 'mining',
+    name: 'Mining & Extraction Operations',
+    shortName: 'Mining',
+    icon: '⛏️',
+    svgIcon: 'flame',
+    recommendedTheme: 'mining',
+    tagline: 'Underground shaft ventilation, methane/CO gas safety interlocks, dewatering pumps & heavy power.',
+    scenes: [
+      { id: 'active_shift', label: 'Active Excavation', icon: 'zap', tint: 'amber', desc: 'Shaft exhaust ON, dewatering ready, substation live', actuators: { exhaustFan: true, mainsBreaker: true, sumpPump: true, floodlights: true }, targetTemp: 23.0 },
+      { id: 'methane_purge', label: 'Methane Purge', icon: 'wind', tint: 'rose', desc: 'Max shaft ventilation, shut gas lines, sound warning', actuators: { exhaustFan: true, gasValve: false, alarmSiren: true }, targetTemp: 21.0 },
+      { id: 'blast_lock', label: 'Blast Lockdown', icon: 'shield', tint: 'indigo', desc: 'Lock tunnel access, arm perimeter & clear personnel', actuators: { maglock: true, nightGuard: true, floodlights: true }, targetTemp: 24.0 }
+    ],
+    zones: [
+      { id: 'shaft', name: 'Shaft Ventilation', icon: 'wind', tint: 'amber', clearance: 'Hazardous', sensors: ['mq2', 'dht22', 'bme280'], actuators: ['exhaustFan', 'smartWindow'] },
+      { id: 'dewater', name: 'Dewatering Sump', icon: 'droplet', tint: 'cyan', clearance: 'Safety', sensors: ['hcsr04', 'ds18b20', 'relay_1ch'], actuators: ['sumpPump', 'alarmSiren'] },
+      { id: 'crusher', name: 'Crusher & Conveyor', icon: 'flame', tint: 'rose', clearance: 'Restricted', sensors: ['rcwl0516', 'hcsr501', 'flame_ir'], actuators: ['floodlights', 'gasValve'] },
+      { id: 'mine_power', name: 'Mine Substation', icon: 'zap', tint: 'emerald', clearance: 'Power', sensors: ['zmpt101b', 'acs712_20', 'reed_switch'], actuators: ['mainsBreaker', 'maglock'] }
+    ]
   }
 };
 
 export const TIME_SCENE_SCHEDULE = {
-  home:       { morning: 'morning', afternoon: 'eco', evening: 'movie', night: 'night' },
-  telecom:    { morning: 'normal_ops', afternoon: 'normal_ops', evening: 'normal_ops', night: 'lockdown' },
-  hospital:   { morning: 'clinical', afternoon: 'clinical', evening: 'sterile_purge', night: 'cryo_lock' },
-  industrial: { morning: 'shift_run', afternoon: 'shift_run', evening: 'shift_run', night: 'night_secure' },
-  greenhouse: { morning: 'sun_growth', afternoon: 'mist_cool', evening: 'night_retain', night: 'night_retain' },
-  datacenter: { morning: 'high_density', afternoon: 'eco_pue', evening: 'high_density', night: 'high_density' }
+  home:           { morning: 'morning', afternoon: 'eco', evening: 'movie', night: 'night' },
+  telecom:        { morning: 'normal_ops', afternoon: 'normal_ops', evening: 'normal_ops', night: 'lockdown' },
+  hospital:       { morning: 'clinical', afternoon: 'clinical', evening: 'sterile_purge', night: 'cryo_lock' },
+  industrial:     { morning: 'shift_run', afternoon: 'shift_run', evening: 'shift_run', night: 'night_secure' },
+  greenhouse:     { morning: 'sun_growth', afternoon: 'mist_cool', evening: 'night_retain', night: 'night_retain' },
+  datacenter:     { morning: 'high_density', afternoon: 'eco_pue', evening: 'high_density', night: 'high_density' },
+  transportation: { morning: 'dispatch_active', afternoon: 'dispatch_active', evening: 'ev_charging', night: 'yard_lockdown' },
+  mining:         { morning: 'active_shift', afternoon: 'active_shift', evening: 'active_shift', night: 'blast_lock' }
 };
 
 export function getTimeSlot(date = new Date()) {
