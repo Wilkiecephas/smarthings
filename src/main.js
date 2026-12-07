@@ -828,17 +828,36 @@ document.addEventListener('click', async (ev) => {
   } else if (action === 'ai-quick-ask') {
     aiExpert.askExpert(btn.getAttribute('data-q'));
   } else if (action === 'ai-scan-ports') {
-    ui.flashStatus = 'Scanning host USB serial ports...';
+    ui.flashStatus = 'Scanning USB serial ports...';
     render('setup');
     try {
       const r = await fetch('/api/ports');
+      const ct = r.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        throw new Error('cloud_mode');
+      }
       const d = await r.json();
       ui.hostPorts = d.ports || [];
       ui.flashStatus = ui.hostPorts.length
-        ? `Found ${ui.hostPorts.length} port(s): ${ui.hostPorts.map((p) => `${p.DeviceID} (${p.Name})`).join(', ')}`
-        : 'No USB COM ports detected (or running on remote cloud without local bridge).';
-    } catch (e) {
-      ui.flashStatus = `Port scan requires local Vite dev server: ${e.message}`;
+        ? `Found ${ui.hostPorts.length} host port(s): ${ui.hostPorts.map((p) => `${p.DeviceID} (${p.Name})`).join(', ')}`
+        : 'No USB COM ports detected on host PC.';
+    } catch {
+      // Fallback for deployed Vercel / HTTPS: inspect browser-granted Web Serial ports!
+      if ('serial' in navigator) {
+        const granted = await navigator.serial.getPorts();
+        ui.hostPorts = granted.map((p, idx) => {
+          const info = p.getInfo?.() || {};
+          return {
+            DeviceID: `USB-${idx + 1}`,
+            Name: info.usbVendorId ? `VID:0x${info.usbVendorId.toString(16).toUpperCase()}` : 'Granted Web Serial Board'
+          };
+        });
+        ui.flashStatus = granted.length
+          ? `Browser Web Serial found ${granted.length} authorized board(s). Click "Connect USB Serial" to open or add another.`
+          : 'Cloud/Browser Mode: Click "Connect USB Serial" above to pick your Arduino / ESP32 / STM32 COM port directly from Chrome/Edge.';
+      } else {
+        ui.flashStatus = 'Use Chrome or Edge desktop to access USB Serial COM ports.';
+      }
     }
     render('setup');
   } else if (action === 'ai-flash-board') {
