@@ -1,0 +1,20 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "functions": {
+    "api/register.js": { "memory": 128, "maxDuration": 10 },
+    "api/telemetry.js": { "memory": 128, "maxDuration": 10 },
+    "api/command.js": { "memory": 128, "maxDuration": 10 },
+    "api/camera.js": { "memory": 256, "maxDuration": 10 },
+    "api/devices.js": { "memory": 128, "maxDuration": 10 }
+  },
+  "rewrites": [
+    { "source": "/api/register", "destination": "/api/register" },
+    { "source": "/api/telemetry", "destination": "/api/telemetry" },
+    { "source": "/api/command", "destination": "/api/command" },
+    { "source": "/api/camera", "destination": "/api/camera" },
+    { "source": "/api/devices", "destination": "/api/devices" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

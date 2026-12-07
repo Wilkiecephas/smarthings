@@ -1,0 +1,341 @@
+/* ============================================================================
+ * SANCTUARY OS v2 — GLASSMORPHIC DESIGN TOKENS & FRIENDLY BUSINESS THEMES
+ * 8 Curated Themes (Dark Command + Light Daylight + 6 Business Premise Themes)
+ * Every theme guarantees crisp contrast on glass cards, pills, inputs & logs.
+ * ============================================================================ */
+
+:root {
+  --font-sans: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --blur-glass: 20px;
+  --blur-heavy: 28px;
+
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-med: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 1. DARK NEON (Default Glassmorphic Command Center) */
+[data-theme="dark-neon"] {
+  --bg-base: #070b18;
+  --bg-mesh: radial-gradient(1200px 600px at 12% -10%, rgba(124, 92, 255, 0.24), transparent 60%),
+             radial-gradient(900px 540px at 88% 8%, rgba(0, 212, 255, 0.18), transparent 60%),
+             radial-gradient(800px 500px at 50% 100%, rgba(16, 185, 129, 0.12), transparent 65%);
+  --orb-1: rgba(124, 92, 255, 0.34);
+  --orb-2: rgba(0, 212, 255, 0.26);
+  --orb-3: rgba(236, 72, 153, 0.18);
+
+  --glass-bg: rgba(15, 22, 42, 0.62);
+  --glass-bg-strong: rgba(15, 22, 42, 0.84);
+  --glass-bg-soft: rgba(255, 255, 255, 0.045);
+  --glass-hover: rgba(255, 255, 255, 0.085);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-strong: rgba(255, 255, 255, 0.22);
+  --glass-shadow: 0 12px 36px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --text-primary: #f1f5ff;
+  --text-secondary: #a8b5d6;
+  --text-muted: #7281a8;
+
+  --accent: #8b5cf6;
+  --accent-2: #06b6d4;
+  --accent-soft: rgba(139, 92, 246, 0.18);
+  --accent-text: #ddd6fe;
+
+  --ok: #10b981;
+  --ok-soft: rgba(16, 185, 129, 0.16);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --danger: #f43f5e;
+  --danger-soft: rgba(244, 63, 94, 0.18);
+
+  --input-bg: rgba(8, 13, 28, 0.72);
+  --chip-bg: rgba(139, 92, 246, 0.16);
+  --chip-text: #e9e4ff;
+  --code-bg: rgba(4, 8, 18, 0.88);
+}
+
+/* 2. LIGHT CRISP (Friendly Daylight Frost Glass) */
+[data-theme="light-crisp"] {
+  --bg-base: #eef3fb;
+  --bg-mesh: radial-gradient(1000px 580px at 10% -8%, rgba(99, 102, 241, 0.16), transparent 60%),
+             radial-gradient(900px 520px at 90% 10%, rgba(14, 165, 233, 0.16), transparent 60%),
+             radial-gradient(700px 460px at 50% 100%, rgba(16, 185, 129, 0.12), transparent 65%);
+  --orb-1: rgba(99, 102, 241, 0.20);
+  --orb-2: rgba(14, 165, 233, 0.18);
+  --orb-3: rgba(16, 185, 129, 0.14);
+
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --glass-bg-soft: rgba(15, 23, 42, 0.035);
+  --glass-hover: rgba(15, 23, 42, 0.065);
+  --glass-border: rgba(15, 23, 42, 0.09);
+  --glass-border-strong: rgba(99, 102, 241, 0.28);
+  --glass-shadow: 0 12px 32px rgba(30, 41, 59, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent: #4f46e5;
+  --accent-2: #0284c7;
+  --accent-soft: rgba(79, 70, 229, 0.12);
+  --accent-text: #3730a3;
+
+  --ok: #059669;
+  --ok-soft: rgba(5, 150, 105, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.12);
+
+  --input-bg: rgba(255, 255, 255, 0.85);
+  --chip-bg: rgba(79, 70, 229, 0.10);
+  --chip-text: #312e81;
+  --code-bg: #0f172a;
+}
+
+/* 3. RESIDENTIAL HOME (Warm Cozy Sanctuary Glass) */
+[data-theme="home"] {
+  --bg-base: #fbf6f0;
+  --bg-mesh: radial-gradient(1000px 600px at 12% -5%, rgba(245, 158, 11, 0.18), transparent 60%),
+             radial-gradient(900px 540px at 88% 12%, rgba(244, 114, 182, 0.14), transparent 60%),
+             radial-gradient(800px 500px at 50% 100%, rgba(20, 184, 166, 0.12), transparent 65%);
+  --orb-1: rgba(245, 158, 11, 0.22);
+  --orb-2: rgba(249, 115, 22, 0.16);
+  --orb-3: rgba(20, 184, 166, 0.14);
+
+  --glass-bg: rgba(255, 252, 247, 0.72);
+  --glass-bg-strong: rgba(255, 252, 247, 0.90);
+  --glass-bg-soft: rgba(120, 53, 15, 0.04);
+  --glass-hover: rgba(120, 53, 15, 0.075);
+  --glass-border: rgba(120, 53, 15, 0.11);
+  --glass-border-strong: rgba(217, 119, 6, 0.34);
+  --glass-shadow: 0 12px 32px rgba(92, 52, 20, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --text-primary: #291c12;
+  --text-secondary: #634935;
+  --text-muted: #8a6e58;
+
+  --accent: #d97706;
+  --accent-2: #0d9488;
+  --accent-soft: rgba(217, 119, 6, 0.13);
+  --accent-text: #92400e;
+
+  --ok: #0d9488;
+  --ok-soft: rgba(13, 148, 136, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.14);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.12);
+
+  --input-bg: rgba(255, 255, 255, 0.88);
+  --chip-bg: rgba(217, 119, 6, 0.12);
+  --chip-text: #78350f;
+  --code-bg: #1c1917;
+}
+
+/* 4. TELECOM SITE (Signal Pulse Indigo & Cyan Glass) */
+[data-theme="telecom"] {
+  --bg-base: #06101f;
+  --bg-mesh: radial-gradient(1100px 600px at 14% -8%, rgba(6, 182, 212, 0.25), transparent 60%),
+             radial-gradient(900px 540px at 88% 12%, rgba(59, 130, 246, 0.22), transparent 60%),
+             radial-gradient(700px 500px at 50% 100%, rgba(16, 185, 129, 0.12), transparent 65%);
+  --orb-1: rgba(6, 182, 212, 0.30);
+  --orb-2: rgba(59, 130, 246, 0.26);
+  --orb-3: rgba(14, 165, 233, 0.18);
+
+  --glass-bg: rgba(10, 24, 46, 0.64);
+  --glass-bg-strong: rgba(10, 24, 46, 0.86);
+  --glass-bg-soft: rgba(56, 189, 248, 0.06);
+  --glass-hover: rgba(56, 189, 248, 0.11);
+  --glass-border: rgba(56, 189, 248, 0.16);
+  --glass-border-strong: rgba(6, 182, 212, 0.36);
+  --glass-shadow: 0 12px 36px rgba(2, 10, 26, 0.5), inset 0 1px 0 rgba(125, 211, 252, 0.12);
+
+  --text-primary: #eaf6ff;
+  --text-secondary: #98bedb;
+  --text-muted: #6588a8;
+
+  --accent: #06b6d4;
+  --accent-2: #3b82f6;
+  --accent-soft: rgba(6, 182, 212, 0.18);
+  --accent-text: #a5f3fc;
+
+  --ok: #10b981;
+  --ok-soft: rgba(16, 185, 129, 0.16);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.18);
+
+  --input-bg: rgba(6, 17, 34, 0.78);
+  --chip-bg: rgba(6, 182, 212, 0.16);
+  --chip-text: #cffafe;
+  --code-bg: rgba(4, 10, 22, 0.90);
+}
+
+/* 5. HOSPITAL & MEDICAL CAMPUS (Serene Clinical Frost Glass) */
+[data-theme="hospital"] {
+  --bg-base: #eef9f9;
+  --bg-mesh: radial-gradient(1000px 600px at 10% -8%, rgba(20, 184, 166, 0.18), transparent 60%),
+             radial-gradient(900px 540px at 90% 10%, rgba(14, 165, 233, 0.16), transparent 60%),
+             radial-gradient(700px 460px at 50% 100%, rgba(99, 102, 241, 0.10), transparent 65%);
+  --orb-1: rgba(20, 184, 166, 0.22);
+  --orb-2: rgba(14, 165, 233, 0.18);
+  --orb-3: rgba(56, 189, 248, 0.14);
+
+  --glass-bg: rgba(255, 255, 255, 0.74);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-bg-soft: rgba(13, 148, 136, 0.045);
+  --glass-hover: rgba(13, 148, 136, 0.085);
+  --glass-border: rgba(13, 148, 136, 0.14);
+  --glass-border-strong: rgba(13, 148, 136, 0.34);
+  --glass-shadow: 0 12px 32px rgba(15, 76, 82, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --text-primary: #0b2b30;
+  --text-secondary: #376269;
+  --text-muted: #5d868d;
+
+  --accent: #0d9488;
+  --accent-2: #0284c7;
+  --accent-soft: rgba(13, 148, 136, 0.13);
+  --accent-text: #115e59;
+
+  --ok: #059669;
+  --ok-soft: rgba(5, 150, 105, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.13);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.12);
+
+  --input-bg: rgba(255, 255, 255, 0.9);
+  --chip-bg: rgba(13, 148, 136, 0.11);
+  --chip-text: #134e4a;
+  --code-bg: #0f252a;
+}
+
+/* 6. INDUSTRIAL CHEMICAL & FACTORY (Charcoal & Safety Amber Glass) */
+[data-theme="industrial"] {
+  --bg-base: #121418;
+  --bg-mesh: radial-gradient(1000px 600px at 14% -8%, rgba(245, 158, 11, 0.20), transparent 60%),
+             radial-gradient(900px 540px at 88% 12%, rgba(234, 88, 12, 0.16), transparent 60%),
+             radial-gradient(700px 460px at 50% 100%, rgba(148, 163, 184, 0.10), transparent 65%);
+  --orb-1: rgba(245, 158, 11, 0.24);
+  --orb-2: rgba(234, 88, 12, 0.18);
+  --orb-3: rgba(100, 116, 139, 0.16);
+
+  --glass-bg: rgba(28, 31, 38, 0.68);
+  --glass-bg-strong: rgba(28, 31, 38, 0.88);
+  --glass-bg-soft: rgba(255, 255, 255, 0.045);
+  --glass-hover: rgba(245, 158, 11, 0.09);
+  --glass-border: rgba(251, 191, 36, 0.15);
+  --glass-border-strong: rgba(245, 158, 11, 0.36);
+  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --accent: #f59e0b;
+  --accent-2: #fb923c;
+  --accent-soft: rgba(245, 158, 11, 0.17);
+  --accent-text: #fde68a;
+
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.15);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.18);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.18);
+
+  --input-bg: rgba(18, 20, 24, 0.82);
+  --chip-bg: rgba(245, 158, 11, 0.15);
+  --chip-text: #fef3c7;
+  --code-bg: #0b0d10;
+}
+
+/* 7. SMART AGRICULTURE & GREENHOUSE (Botanical Emerald Glass) */
+[data-theme="greenhouse"] {
+  --bg-base: #eef8f1;
+  --bg-mesh: radial-gradient(1000px 600px at 12% -8%, rgba(16, 185, 129, 0.20), transparent 60%),
+             radial-gradient(900px 540px at 88% 12%, rgba(132, 204, 22, 0.16), transparent 60%),
+             radial-gradient(700px 460px at 50% 100%, rgba(245, 158, 11, 0.10), transparent 65%);
+  --orb-1: rgba(16, 185, 129, 0.22);
+  --orb-2: rgba(132, 204, 22, 0.18);
+  --orb-3: rgba(20, 184, 166, 0.14);
+
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.90);
+  --glass-bg-soft: rgba(5, 150, 105, 0.045);
+  --glass-hover: rgba(5, 150, 105, 0.085);
+  --glass-border: rgba(5, 150, 105, 0.14);
+  --glass-border-strong: rgba(5, 150, 105, 0.34);
+  --glass-shadow: 0 12px 32px rgba(6, 78, 59, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --text-primary: #0b291d;
+  --text-secondary: #2e5d48;
+  --text-muted: #55846e;
+
+  --accent: #059669;
+  --accent-2: #65a30d;
+  --accent-soft: rgba(5, 150, 105, 0.13);
+  --accent-text: #065f46;
+
+  --ok: #16a34a;
+  --ok-soft: rgba(22, 163, 74, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.13);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.12);
+
+  --input-bg: rgba(255, 255, 255, 0.9);
+  --chip-bg: rgba(5, 150, 105, 0.11);
+  --chip-text: #064e3b;
+  --code-bg: #0a2017;
+}
+
+/* 8. ENTERPRISE DATA CENTER (Obsidian Matrix Violet & Emerald Glass) */
+[data-theme="datacenter"] {
+  --bg-base: #060911;
+  --bg-mesh: radial-gradient(1100px 600px at 14% -8%, rgba(16, 185, 129, 0.22), transparent 60%),
+             radial-gradient(900px 540px at 88% 12%, rgba(139, 92, 246, 0.22), transparent 60%),
+             radial-gradient(700px 500px at 50% 100%, rgba(6, 182, 212, 0.14), transparent 65%);
+  --orb-1: rgba(16, 185, 129, 0.26);
+  --orb-2: rgba(139, 92, 246, 0.26);
+  --orb-3: rgba(6, 182, 212, 0.18);
+
+  --glass-bg: rgba(12, 18, 30, 0.66);
+  --glass-bg-strong: rgba(12, 18, 30, 0.88);
+  --glass-bg-soft: rgba(16, 185, 129, 0.055);
+  --glass-hover: rgba(16, 185, 129, 0.10);
+  --glass-border: rgba(16, 185, 129, 0.16);
+  --glass-border-strong: rgba(16, 185, 129, 0.36);
+  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(16, 185, 129, 0.10);
+
+  --text-primary: #ecfdf5;
+  --text-secondary: #9bc4b6;
+  --text-muted: #648c80;
+
+  --accent: #10b981;
+  --accent-2: #8b5cf6;
+  --accent-soft: rgba(16, 185, 129, 0.17);
+  --accent-text: #a7f3d0;
+
+  --ok: #10b981;
+  --ok-soft: rgba(16, 185, 129, 0.16);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --danger: #f43f5e;
+  --danger-soft: rgba(244, 63, 94, 0.18);
+
+  --input-bg: rgba(6, 11, 20, 0.82);
+  --chip-bg: rgba(16, 185, 129, 0.16);
+  --chip-text: #d1fae5;
+  --code-bg: #03060c;
+}

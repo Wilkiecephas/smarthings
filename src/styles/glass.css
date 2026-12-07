@@ -1,0 +1,870 @@
+/* ============================================================================
+ * SANCTUARY OS v2.5 — LIQUID GLASS DESIGN SYSTEM (Apple Home / Mushroom / Nest)
+ * Floating Glass Sidebar, Bento Grid, Illuminating Device Tiles, Nest Dial,
+ * Energy Ring & Bubble-Card Popups.
+ * ============================================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--bg-base);
+  background-image: var(--bg-mesh);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 320ms ease, color 220ms ease;
+}
+
+/* Soft Atmospheric Wallpaper Glow */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.65;
+  animation: orbFloat 22s ease-in-out infinite alternate;
+}
+.orb-1 { width: 520px; height: 520px; top: -150px; left: -100px; background: var(--orb-1); }
+.orb-2 { width: 460px; height: 460px; top: 14%; right: -120px; background: var(--orb-2); animation-delay: -7s; }
+.orb-3 { width: 420px; height: 420px; bottom: -140px; left: 32%; background: var(--orb-3); animation-delay: -13s; }
+
+@keyframes orbFloat {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(32px, 22px) scale(1.07); }
+}
+
+/* ============================================================================
+ * SHELL LAYOUT: FLOATING GLASS SIDEBAR RAIL + SPACIOUS BENTO MAIN CANVAS
+ * ============================================================================ */
+.app-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 18px 22px 44px;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* Floating Glass Sidebar */
+.sidebar-rail {
+  position: sticky;
+  top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 14px;
+  min-height: calc(100vh - 36px);
+}
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 6px 10px;
+  border-bottom: 1px solid var(--glass-border);
+}
+.rail-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  box-shadow: 0 8px 22px var(--accent-soft);
+  flex-shrink: 0;
+}
+.rail-title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.rail-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.rail-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 6px 10px 2px;
+}
+
+.rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.rail-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-align: left;
+  width: 100%;
+}
+.rail-item:hover {
+  background: var(--glass-bg-soft);
+  color: var(--text-primary);
+}
+.rail-item.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  box-shadow: 0 8px 22px var(--accent-soft);
+}
+.rail-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+}
+
+.rail-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--glass-border);
+}
+
+/* Main Content Column */
+.main-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* ============================================================================
+ * LIQUID GLASS SURFACES (Specular Rim + Deep Frosted Blur)
+ * ============================================================================ */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  box-shadow: var(--glass-shadow);
+  transition: border-color var(--transition-fast), transform var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+}
+.glass-strong {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 26px;
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.glass-card {
+  padding: 20px 22px;
+}
+
+/* ============================================================================
+ * GREETING HEADER & MUSHROOM STATUS CHIPS (Apple Home + HA Mushroom)
+ * ============================================================================ */
+.home-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 4px 4px 2px;
+}
+.greeting-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.greeting-sub {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+/* Mushroom Status Chips Row */
+.mushroom-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.m-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+.m-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--glass-border-strong);
+}
+.m-chip-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.m-chip.ok .m-chip-icon { background: var(--ok-soft); color: var(--ok); }
+.m-chip.warn .m-chip-icon { background: var(--warn-soft); color: var(--warn); }
+.m-chip.danger .m-chip-icon { background: var(--danger-soft); color: var(--danger); }
+
+/* ============================================================================
+ * ONE-TAP SCENES STRIP (Apple Home + Savant)
+ * ============================================================================ */
+.scenes-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 12px;
+}
+.scene-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--transition-fast);
+}
+.scene-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--glass-border-strong);
+}
+.scene-pill.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 12px 28px var(--accent-soft);
+}
+.scene-pill.active .scene-desc { color: rgba(255, 255, 255, 0.85); }
+.scene-pill.active .icon-badge { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.scene-name { font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+.scene-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* Tinted Circular Icon Badge (Apple Home / Mushroom Signature) */
+.icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--glass-bg-soft);
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+}
+.icon-badge.amber { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
+.icon-badge.cyan { background: rgba(6, 182, 212, 0.16); color: #06b6d4; }
+.icon-badge.emerald { background: rgba(16, 185, 129, 0.16); color: #10b981; }
+.icon-badge.violet { background: rgba(139, 92, 246, 0.16); color: #8b5cf6; }
+.icon-badge.indigo { background: rgba(99, 102, 241, 0.16); color: #6366f1; }
+.icon-badge.rose { background: rgba(244, 63, 94, 0.16); color: #f43f5e; }
+
+/* ============================================================================
+ * BENTO HERO: DESKTOP = COMPACT 3-COL (Climate | Energy | Camera)
+ *             MOBILE (<=960px) = Climate -> Camera -> Energy
+ * ============================================================================ */
+.bento-hero {
+  display: grid;
+  grid-template-columns: 0.92fr 0.96fr 1.12fr;
+  gap: 16px;
+  align-items: stretch;
+}
+.bento-climate { order: 1; }
+.bento-energy  { order: 2; }
+.bento-camera  { order: 3; }
+
+.climate-vitals-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--glass-border);
+}
+.vital-mini {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: var(--glass-bg-soft);
+  border: 1px solid var(--glass-border);
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-primary);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+.vital-mini:hover {
+  border-color: var(--glass-border-strong);
+  background: var(--glass-hover);
+}
+.vital-mini-lbl {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.vital-mini-val {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+@media (max-width: 1180px) {
+  .bento-hero { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 960px) {
+  .bento-hero { grid-template-columns: 1fr; }
+  .bento-climate { order: 1; }
+  .bento-camera  { order: 2; }
+  .bento-energy  { order: 3; }
+}
+
+/* Nest / Ecobee Radial Climate Dial */
+.climate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+.climate-card.mode-cool::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 180px;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.22), transparent 70%);
+  pointer-events: none;
+}
+.climate-card.mode-heat::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 180px;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.24), transparent 70%);
+  pointer-events: none;
+}
+.climate-card.mode-eco::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 180px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.22), transparent 70%);
+  pointer-events: none;
+}
+
+.dial-wrap {
+  position: relative;
+  width: 168px;
+  height: 146px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+.dial-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 6px;
+}
+.dial-mode-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.dial-target {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin: 1px 0;
+}
+.dial-ambient {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.dial-steppers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  width: 100%;
+}
+.dial-steppers .pill-row {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.dial-steppers .filter-pill {
+  padding: 5px 9px;
+  font-size: 11.5px;
+}
+.dial-btn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border-strong);
+  background: var(--glass-bg-soft);
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all var(--transition-fast);
+}
+.dial-btn:hover {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+  transform: scale(1.06);
+}
+
+/* Energy Ring Card */
+.energy-ring-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 10px 0 12px;
+}
+.energy-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.energy-stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--glass-border);
+}
+.energy-stat-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+/* ============================================================================
+ * ROOM BENTO CARDS (Tap to open Bubble-Card Slide-Up Control Drawer!)
+ * ============================================================================ */
+.rooms-bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 1180px) { .rooms-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .rooms-bento { grid-template-columns: 1fr; } }
+
+.room-tile {
+  position: relative;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  overflow: hidden;
+  transition: all var(--transition-fast);
+}
+.room-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--glass-border-strong);
+}
+.room-tile.alerting {
+  border-color: var(--danger);
+  box-shadow: 0 0 28px var(--danger-soft);
+}
+.room-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.room-tile-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  margin: 0;
+}
+.room-tile-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+/* ============================================================================
+ * ILLUMINATING MUSHROOM DEVICE TILES (Apple Home / Mushroom Cards)
+ * Visually glow when ON, calm frosted neutral when OFF
+ * ============================================================================ */
+.device-tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+  gap: 12px;
+}
+.device-tile {
+  padding: 15px 16px;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  color: var(--text-primary);
+  transition: all var(--transition-fast);
+}
+.device-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--glass-border-strong);
+}
+.device-tile.is-on {
+  border-color: var(--glass-border-strong);
+  background: var(--glass-bg-strong);
+  box-shadow: 0 12px 28px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.device-tile.is-on .icon-badge.amber { background: #f59e0b; color: #fff; box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45); }
+.device-tile.is-on .icon-badge.cyan { background: #06b6d4; color: #fff; box-shadow: 0 6px 18px rgba(6, 182, 212, 0.45); }
+.device-tile.is-on .icon-badge.emerald { background: #10b981; color: #fff; box-shadow: 0 6px 18px rgba(16, 185, 129, 0.45); }
+.device-tile.is-on .icon-badge.indigo { background: #6366f1; color: #fff; box-shadow: 0 6px 18px rgba(99, 102, 241, 0.45); }
+.device-tile.is-on .icon-badge.violet { background: #8b5cf6; color: #fff; box-shadow: 0 6px 18px rgba(139, 92, 246, 0.45); }
+.device-tile.is-on .icon-badge.rose { background: #f43f5e; color: #fff; box-shadow: 0 6px 18px rgba(244, 63, 94, 0.45); }
+
+.device-tile-name { font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+.device-tile-state { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; font-weight: 600; }
+.device-tile.is-on .device-tile-state { color: var(--accent); }
+
+/* ============================================================================
+ * COMMON CONTROLS, GRIDS, TABLES, MODALS & BUBBLE POPUP DRAWER
+ * ============================================================================ */
+.glass-select, .glass-input, .glass-textarea {
+  background: var(--input-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.glass-select:focus, .glass-input:focus, .glass-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.glass-textarea { width: 100%; font-family: var(--font-mono); font-size: 12px; resize: vertical; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-soft);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+.btn:hover { background: var(--glass-hover); border-color: var(--glass-border-strong); transform: translateY(-1px); }
+.btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; box-shadow: 0 6px 18px var(--accent-soft); }
+.btn-primary:hover { filter: brightness(1.07); color: #fff; }
+.btn-ok { background: var(--ok-soft); border-color: rgba(16, 185, 129, 0.35); color: var(--ok); }
+.btn-warn { background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.35); color: var(--warn); }
+.btn-danger { background: var(--danger-soft); border-color: rgba(244, 63, 94, 0.35); color: var(--danger); }
+.btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 10px; }
+.btn-icon { padding: 7px; border-radius: 10px; }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 10px var(--warn); flex-shrink: 0; }
+.status-dot.live { background: var(--ok); box-shadow: 0 0 10px var(--ok); animation: pulseDot 1.8s infinite; }
+@keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.7; } }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  border: 1px solid var(--glass-border);
+}
+.chip-ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(16, 185, 129, 0.28); }
+.chip-warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(245, 158, 11, 0.28); }
+.chip-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(244, 63, 94, 0.28); }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+.section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.section-title { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.section-sub { font-size: 12.5px; color: var(--text-secondary); margin: 3px 0 0; }
+.mono { font-family: var(--font-mono); }
+.metric-big { font-family: var(--font-mono); font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+
+.pill-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.filter-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-soft);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.filter-pill:hover { color: var(--text-primary); background: var(--glass-hover); }
+.filter-pill.active { background: var(--accent); color: #fff; border-color: transparent; }
+
+.switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch-slider { position: absolute; inset: 0; cursor: pointer; background: var(--glass-hover); border: 1px solid var(--glass-border); border-radius: 999px; transition: var(--transition-fast); }
+.switch-slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; border-radius: 50%; background: var(--text-primary); transition: var(--transition-fast); }
+.switch input:checked + .switch-slider { background: var(--accent); border-color: transparent; }
+.switch input:checked + .switch-slider::before { transform: translateX(20px); background: #fff; }
+.glass-range { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+.cam-frame { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--glass-border); background: #050812; aspect-ratio: 16 / 9; }
+.cam-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cam-ai-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-radius: 11px;
+  background: var(--glass-bg-soft);
+  border: 1px solid var(--glass-border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.cam-ai-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--glass-border); }
+table.glass-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.glass-table th, .glass-table td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--glass-border); }
+.glass-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); background: var(--glass-bg-soft); }
+.glass-table tr:last-child td { border-bottom: none; }
+
+.terminal-box { background: var(--code-bg); color: #e2e8f0; border-radius: 16px; border: 1px solid var(--glass-border); padding: 14px; font-family: var(--font-mono); font-size: 12px; line-height: 1.55; overflow: auto; max-height: 360px; }
+.code-pre { margin: 0; white-space: pre; }
+
+.modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(2, 6, 23, 0.56); backdrop-filter: blur(10px); display: grid; place-items: center; padding: 20px; animation: fadeIn 180ms ease; }
+.modal-panel { width: min(640px, 100%); max-height: 90vh; overflow: auto; padding: 24px 26px; animation: popUp 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.modal-panel.wide { width: min(1140px, 100%); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popUp { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+.toast-stack { position: fixed; bottom: 22px; right: 22px; z-index: 200; display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+.toast-item { padding: 12px 16px; border-radius: 16px; background: var(--glass-bg-strong); backdrop-filter: blur(20px); border: 1px solid var(--glass-border-strong); box-shadow: var(--glass-shadow); font-size: 13px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 9px; animation: popUp 220ms ease; }
+
+.report-paper { background: #fff; color: #0f172a; border-radius: 20px; padding: 28px 32px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16); }
+.report-paper h2, .report-paper h3 { margin: 0 0 8px; color: #0f172a; }
+.report-paper p, .report-paper li { color: #334155; font-size: 13px; line-height: 1.6; }
+
+.pin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pin-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--glass-bg-soft); border: 1px solid var(--glass-border); font-size: 12px; }
+.pin-chip.assigned { border-color: var(--accent); background: var(--accent-soft); }
+.pin-num { font-family: var(--font-mono); font-weight: 700; color: var(--accent-text); }
+
+.drop-zone { min-height: 110px; border: 1.5px dashed var(--glass-border-strong); border-radius: 18px; padding: 14px; transition: all var(--transition-fast); }
+.drop-zone.drag-over { background: var(--accent-soft); border-color: var(--accent); }
+.draggable-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 10px; background: var(--chip-bg); color: var(--chip-text); border: 1px solid var(--glass-border); font-size: 12px; font-weight: 600; cursor: grab; user-select: none; }
+
+/* Responsive Navigation: Desktop = Left Sidebar Rail | Mobile/Tablet = Floating Bottom Nav Dock */
+.mobile-dock {
+  display: none;
+}
+
+/* Mobile Glass Bottom Sheet (for "More" menu on small screens) */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(2, 6, 23, 0.56);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+  animation: fadeIn 160ms ease;
+}
+.bottom-sheet {
+  width: min(520px, 100%);
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px;
+  animation: sheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sheet-handle {
+  width: 42px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--glass-border-strong);
+  margin: 0 auto 14px;
+}
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 960px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+    padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  .sidebar-rail {
+    display: none !important;
+  }
+  .grid-4, .grid-3, .grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .greeting-title {
+    font-size: 22px;
+  }
+  .mobile-dock {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    z-index: 95;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-around;
+    gap: 4px;
+    padding: 7px 8px;
+    border-radius: 24px;
+    box-shadow: 0 16px 40px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .dock-btn {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 8px 4px;
+    border-radius: 16px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+  .dock-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    box-shadow: 0 6px 18px var(--accent-soft);
+  }
+  .dock-dot {
+    position: absolute;
+    top: 5px;
+    right: calc(50% - 14px);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--danger);
+  }
+}
+
+@media print {
+  .ambient-bg, .sidebar-rail, .mobile-dock, .no-print { display: none !important; }
+  .app-shell { display: block !important; padding: 0 !important; }
+  body { background: #fff !important; }
+}
