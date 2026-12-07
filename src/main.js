@@ -326,6 +326,14 @@ function render(reason = 'full') {
   if (reason === 'ai' && state.activeView !== 'ai') return;
   if (reason === 'terminal' && ui.modal !== 'ide') return;
 
+  // CRITICAL FIX: Never re-render open modals/wizards OR configuration/form pages during live 1.5s board telemetry ticks!
+  if (reason === 'telemetry') {
+    if (ui.modal !== null) return;
+    if (!['monitor', 'sensors'].includes(state.activeView)) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  }
+
   const viewRoot = document.getElementById('viewRoot');
   if (!viewRoot) return;
 
