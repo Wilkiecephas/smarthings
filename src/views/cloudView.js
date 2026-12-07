@@ -172,22 +172,22 @@ export function renderCloudView(state) {
       <div class="glass glass-card">
         <h3 class="section-title" style="margin-bottom:10px;">🔔 Alerts & Multi-Cloud Webhooks</h3>
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;gap:8px;">
-            <input class="glass-input" style="flex:1;" value="${c.discordWebhook}" placeholder="Discord Webhook URL (https://discord.com/api/webhooks/...)" data-cloud-field="discordWebhook" />
+          <div class="input-row-wrap">
+            <input class="glass-input" value="${c.discordWebhook}" placeholder="Discord Webhook URL (https://discord.com/api/webhooks/...)" data-cloud-field="discordWebhook" />
             <button class="btn btn-sm" data-action="dispatch-webhook" data-kind="discord">Send Discord</button>
           </div>
-          <div style="display:flex;gap:8px;">
-            <input class="glass-input" style="flex:1;" value="${c.telegramBotToken}" placeholder="Telegram Bot Token" data-cloud-field="telegramBotToken" />
-            <input class="glass-input" style="width:140px;" value="${c.telegramChatId}" placeholder="Chat ID" data-cloud-field="telegramChatId" />
+          <div class="input-row-wrap">
+            <input class="glass-input" value="${c.telegramBotToken}" placeholder="Telegram Bot Token" data-cloud-field="telegramBotToken" />
+            <input class="glass-input" style="max-width:160px;" value="${c.telegramChatId}" placeholder="Chat ID" data-cloud-field="telegramChatId" />
             <button class="btn btn-sm" data-action="dispatch-webhook" data-kind="telegram">Send TG</button>
           </div>
-          <div style="display:flex;gap:8px;">
-            <input class="glass-input" style="flex:1;" value="${c.particleDeviceId}" placeholder="Particle / Spark Core Device ID" data-cloud-field="particleDeviceId" />
-            <input class="glass-input" style="flex:1;" value="${c.particleToken}" placeholder="Access Token" data-cloud-field="particleToken" />
+          <div class="input-row-wrap">
+            <input class="glass-input" value="${c.particleDeviceId}" placeholder="Particle / Spark Core Device ID" data-cloud-field="particleDeviceId" />
+            <input class="glass-input" value="${c.particleToken}" placeholder="Access Token" data-cloud-field="particleToken" />
             <button class="btn btn-sm" data-action="dispatch-webhook" data-kind="particle">Poll Spark</button>
           </div>
-          <div style="display:flex;gap:8px;">
-            <input class="glass-input" style="flex:1;" value="${c.customWebhookUrl}" placeholder="Custom REST Ingest URL (https://...)" data-cloud-field="customWebhookUrl" />
+          <div class="input-row-wrap">
+            <input class="glass-input" value="${c.customWebhookUrl}" placeholder="Custom REST Ingest URL (https://...)" data-cloud-field="customWebhookUrl" />
             <button class="btn btn-sm" data-action="dispatch-webhook" data-kind="custom">POST JSON</button>
           </div>
         </div>

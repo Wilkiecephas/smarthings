@@ -81,7 +81,7 @@ export function renderExaminerView(state, ui) {
           <h2 class="section-title">📚 120+ Sensor & Device Catalog (${filtered.length} / ${SENSOR_TEMPLATES.length})</h2>
           <p class="section-sub">High-contrast glass cards with pinouts, operating voltage, firmware stack builder & one-click zone assignment</p>
         </div>
-        <input class="glass-input" style="min-width:240px;" placeholder="Search DHT22, MQ-2, Radar, Valve..." value="${ui.catalogSearch || ''}" data-action="catalog-search" />
+        <input class="glass-input" style="width:100%;max-width:260px;" placeholder="Search DHT22, MQ-2, Radar, Valve..." value="${ui.catalogSearch || ''}" data-action="catalog-search" />
       </div>
 
       <div class="pill-row" style="margin-bottom:14px;">
@@ -169,7 +169,7 @@ export function renderSetupView(state, selectedBoard = 'esp32cam', ui = {}) {
           <h2 class="section-title">🔌 Board Manager &amp; Universal Auto-Mapper</h2>
           <p class="section-sub">Pick ANY board (or choose Custom/Unmapped for AI-guided setup) — use browser online flashers or local USB</p>
         </div>
-        <select class="glass-select" data-action="select-active-board" title="Select Active Microcontroller">
+        <select class="glass-select" style="max-width:100%;" data-action="select-active-board" title="Select Active Microcontroller">
           ${BOARD_PROFILES.map((bp) => `
             <option value="${bp.id}" ${state.activeBoardId === bp.id ? 'selected' : ''}>${bp.name}</option>
           `).join('')}
@@ -190,9 +190,8 @@ export function renderSetupView(state, selectedBoard = 'esp32cam', ui = {}) {
             ${activeBoard.flashTarget ? `<button class="btn btn-sm" data-action="ai-flash-board" data-board="${activeBoard.flashTarget}">⚡ Local Flash</button>` : ''}
             <button class="btn btn-sm" data-action="ai-scan-ports">🔍 Scan COM</button>
           </div>
-          <!-- Optional IP Camera Stream URL -->
-          <div style="display:flex;gap:7px;align-items:center;margin-top:4px;">
-            <input class="glass-input" style="flex:1;font-size:12px;padding:6px 10px;" value="${c.espCamUrl}" placeholder="Optional IP Camera URL (e.g. http://192.168.4.1)" data-cloud-field="espCamUrl" />
+          <div class="input-row-wrap" style="margin-top:4px;">
+            <input class="glass-input" style="font-size:12px;padding:6px 10px;" value="${c.espCamUrl}" placeholder="Optional IP Camera URL (e.g. http://192.168.4.1)" data-cloud-field="espCamUrl" />
             <button class="btn btn-sm ${conn.espCamStreamActive ? 'btn-ok' : ''}" data-action="espcam-toggle-stream">${conn.espCamStreamActive ? '● Cam ON' : 'Link Cam'}</button>
           </div>
         </div>

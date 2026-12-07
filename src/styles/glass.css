@@ -10,6 +10,8 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
   font-family: var(--font-sans);
   background-color: var(--bg-base);
   background-image: var(--bg-mesh);
@@ -678,7 +680,24 @@ html, body {
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.split-wide { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+
+/* Prevent any grid/flex child from forcing horizontal page overflow */
+.glass, .glass-card, .grid-2 > *, .grid-3 > *, .grid-4 > *, .grid-auto > *, .split-wide > *, main > section {
+  min-width: 0;
+  max-width: 100%;
+}
+.input-row-wrap {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.input-row-wrap .glass-input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
 
 .section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .section-title { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
@@ -891,16 +910,63 @@ table.glass-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 @media (max-width: 960px) {
   .app-shell {
     grid-template-columns: 1fr;
-    padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 12px calc(96px + env(safe-area-inset-bottom, 0px));
+    gap: 14px;
   }
   .sidebar-rail {
     display: none !important;
   }
-  .grid-4, .grid-3, .grid-2 {
+  .grid-4, .grid-3, .grid-2, .split-wide, .pin-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .grid-auto {
     grid-template-columns: 1fr;
   }
+  .device-tiles-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .scenes-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .glass-card {
+    padding: 14px 14px;
+    border-radius: 20px;
+  }
   .greeting-title {
-    font-size: 22px;
+    font-size: 21px;
+  }
+  .header-controls {
+    width: 100%;
+  }
+  .header-controls .glass-select {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+  .glass-input, .glass-select, .glass-textarea {
+    max-width: 100%;
+  }
+  .terminal-box {
+    max-width: 100%;
+    overflow-x: auto;
+    font-size: 11px;
+  }
+  .report-paper {
+    padding: 18px 16px;
+  }
+  .modal-backdrop {
+    padding: 10px;
+  }
+  .modal-panel {
+    padding: 18px 16px;
+  }
+  .energy-ring-wrap {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .radar-scope {
+    margin: 0 auto;
   }
   .mobile-dock {
     position: fixed;

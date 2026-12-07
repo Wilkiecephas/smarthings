@@ -24,7 +24,7 @@ export function renderAiExpertView(state) {
   const humanTasks = state.dailyTasks?.human || [];
 
   return `
-    <section class="grid-2" style="grid-template-columns: 1.45fr 1fr; align-items: start;">
+    <section class="split-wide">
       <!-- LEFT: CLEAN AGENTIC AI CHAT WORKSPACE -->
       <div class="glass glass-card" style="display:flex;flex-direction:column;gap:12px;">
         <div class="section-head" style="margin-bottom:0;">
