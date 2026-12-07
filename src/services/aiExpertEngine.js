@@ -44,17 +44,33 @@ class AiExpertEngine {
   constructor() {
     this.config = JSON.parse(JSON.stringify(DEFAULT_AI_CONFIG));
     this.cocoModel = null;
+    this.loadingPromise = null;
+    this.visionMetrics = {
+      backend: 'Not Loaded',
+      model: 'COCO-SSD (lite_mobilenet_v2)',
+      lastInferenceMs: 0,
+      framesAnalyzed: 0,
+      lastTopClass: 'None',
+      error: ''
+    };
+    this.geminiApiKey = (() => { try { return localStorage.getItem('sanctuary_gemini_key') || ''; } catch { return ''; } })();
     this.visionTimer = null;
     this.watchdogTimer = null;
     this.detections = []; // [{ category, label, score, ts, bbox }]
     this.diagnostics = []; // [{ component, status: 'OK'|'WARN'|'FAULT', detail, fixCmd }]
     this.decisions = [
-      { ts: new Date().toLocaleTimeString(), kind: 'INIT', text: 'AI Expert Watchdog armed. Monitoring all ports, sensors, and vision classification rules.' }
+      { ts: new Date().toLocaleTimeString(), kind: 'INIT', text: 'AI Expert Watchdog ready. Add a Gemini API key for live LLM reasoning, or use Vision AI & Sketch Patcher.' }
     ];
     this.chatLog = [
-      { role: 'ai', text: 'Hello! I am your Sanctuary AI Expert. I monitor all ports (ESP32-CAM, Spark Core USB, MQTT, Cloud Relay), classify Human / Animal / Bird detections, troubleshoot faults, and auto-heal issues. Ask me anything or run a Full Audit.' }
+      { role: 'ai', text: 'Ready! Enter a Google Gemini API key above for real live LLM troubleshooting & code generation, or use the quick diagnostic buttons for instant local hardware audits.' }
     ];
     this.startWatchdog();
+  }
+
+  setGeminiKey(key) {
+    this.geminiApiKey = String(key || '').trim();
+    try { localStorage.setItem('sanctuary_gemini_key', this.geminiApiKey); } catch { /* noop */ }
+    store.emit('ai');
   }
 
   logDecision(kind, text) {
@@ -68,25 +84,44 @@ class AiExpertEngine {
    * ========================================================================= */
   async loadNeuralVision() {
     if (this.cocoModel) return true;
-    this.config.modelStatus = 'Loading TensorFlow.js + COCO-SSD...';
+    if (this.loadingPromise) return this.loadingPromise;
+
+    this.config.modelStatus = 'Loading TensorFlow.js + COCO-SSD (10s max)...';
+    this.visionMetrics.error = '';
     store.emit('ai');
 
-    try {
-      await this.loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
-      await this.loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
-      if (window.cocoSsd) {
-        this.cocoModel = await window.cocoSsd.load({ base: 'lite_mobilenet_v2' });
-        this.config.modelStatus = 'Neural COCO-SSD Ready (Live)';
-        this.logDecision('VISION', 'TensorFlow.js COCO-SSD neural classifier loaded successfully.');
+    const withTimeout = (promise, ms, label) => Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000}s`)), ms))
+    ]);
+
+    this.loadingPromise = (async () => {
+      try {
+        await withTimeout(this.loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js'), 8000, 'TFJS CDN');
+        await withTimeout(this.loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js'), 8000, 'COCO-SSD CDN');
+        if (window.tf && window.cocoSsd) {
+          try { await window.tf.ready(); } catch { /* noop */ }
+          this.cocoModel = await withTimeout(window.cocoSsd.load({ base: 'lite_mobilenet_v2' }), 12000, 'Model Weights');
+          this.visionMetrics.backend = window.tf?.getBackend?.() || 'cpu';
+          this.config.modelStatus = `LIVE (${this.visionMetrics.backend.toUpperCase()} · COCO-SSD)`;
+          this.logDecision('VISION', `Real TensorFlow.js COCO-SSD loaded on ${this.visionMetrics.backend.toUpperCase()} backend.`);
+          store.emit('ai');
+          return true;
+        }
+        throw new Error('TensorFlow global unavailable');
+      } catch (err) {
+        this.visionMetrics.backend = 'Offline (Motion Only)';
+        this.visionMetrics.error = err.message;
+        this.config.modelStatus = `Motion-Only Fallback (${err.message})`;
+        this.logDecision('VISION', `Neural CDN unavailable (${err.message}) — running 100% offline Motion Squares.`);
         store.emit('ai');
-        return true;
+        return false;
+      } finally {
+        this.loadingPromise = null;
       }
-    } catch (err) {
-      this.config.modelStatus = `Offline Heuristic Mode (${err.message})`;
-      this.logDecision('VISION', 'CDN unavailable — running in fast local heuristic vision mode.');
-      store.emit('ai');
-    }
-    return false;
+    })();
+
+    return this.loadingPromise;
   }
 
   loadScript(src) {
@@ -328,35 +363,63 @@ class AiExpertEngine {
   /* =========================================================================
    * 3. INTERACTIVE AI EXPERT DIAGNOSTIC ASSISTANT
    * ========================================================================= */
-  askExpert(promptText) {
+  async askExpert(promptText) {
     const q = String(promptText || '').trim();
     if (!q) return;
     this.chatLog.push({ role: 'user', text: q });
+    store.emit('ai');
 
-    const low = q.toLowerCase();
     const s = store.state;
     const t = s.telemetry;
+
+    // REAL LLM Path: Google Gemini API when key is configured
+    if (this.geminiApiKey) {
+      this.chatLog.push({ role: 'ai', text: 'Thinking via Gemini AI...' });
+      store.emit('ai');
+      try {
+        const ctx = `Facility: ${s.facilityName} (${s.premiseModel}). Live Telemetry: Temp=${t.temp}C, Hum=${t.hum}%, Dist=${t.distance}cm, PIR=${t.pir}, Gas=${t.gas}ppm, Voltage=${t.voltage}V, Power=${t.power}W, UPS=${t.battPct}%, Source=${t.lastSource}. Vision Backend=${this.visionMetrics.backend}, Frames=${this.visionMetrics.framesAnalyzed}.`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(this.geminiApiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `You are Sanctuary OS IoT Hardware & Telemetry Expert. Be concise and practical.\nLive System Context: ${ctx}\nUser: ${q}` }] }]
+          })
+        });
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        this.chatLog.pop(); // remove "Thinking..."
+        if (text) {
+          this.chatLog.push({ role: 'ai', text });
+          store.emit('ai');
+          return;
+        }
+        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      } catch (err) {
+        this.chatLog.pop();
+        this.chatLog.push({ role: 'ai', text: `Gemini API error (${err.message}) — falling back to local diagnostics.` });
+      }
+    }
+
+    const low = q.toLowerCase();
     let reply = '';
 
     if (low.includes('audit') || low.includes('check') || low.includes('port') || low.includes('status')) {
       const diag = this.runFullAudit(false);
       const ok = diag.filter((d) => d.status === 'OK').length;
       const issues = diag.filter((d) => d.status !== 'OK').map((d) => `${d.component}: ${d.detail}`).join(' | ');
-      reply = `Full Audit complete: ${ok}/${diag.length} subsystems healthy. ${issues ? `Items needing attention: ${issues}` : 'All ports & sensors are nominal!'}`;
+      reply = `[Local Audit] ${ok}/${diag.length} subsystems healthy. ${issues || 'All ports & sensors nominal!'}`;
     } else if (low.includes('heal') || low.includes('fix')) {
       this.runFullAudit(true);
-      reply = 'Executed Auto-Heal sweep: sent CMD,PING to Spark Core, verified gas/grid/climate safety interlocks, and synced telemetry to the Online HTTP Relay.';
+      reply = '[Local Auto-Heal] Executed safety sweep: verified gas/grid/climate interlocks, sent CMD,PING to Spark Core, and synced Cloud Relay.';
     } else if (low.includes('esp') || low.includes('camera') || low.includes('wifi') || low.includes('spark')) {
-      reply = `ESP32-CAM is currently ${s.connection.espCamConnected ? 'CONNECTED' : 'NOT LINKED'} (${onlineTelemetry.getEspCamBaseUrl()}). Spark Core is ${t.sparkOnline ? 'ONLINE' : 'STANDBY'}. Tip: Connect phone/PC to open AP "PremiseHub-Setup" -> http://192.168.4.1/wifi to join any router, or plug Spark Core into USB COM6 and click "Spark USB Serial".`;
-    } else if (low.includes('human') || low.includes('animal') || low.includes('bird') || low.includes('vision')) {
-      reply = `AI Vision Classifier is ${this.config.visionEnabled ? 'ACTIVE' : 'STANDBY'} (${this.config.modelStatus}). Rules: Human -> ${this.config.rules.human.action}; Animal -> ${this.config.rules.animal.action}; Bird -> ${this.config.rules.bird.action}.`;
+      reply = `[Local Diagnostics] ESP32-CAM: ${s.connection.espCamConnected ? 'CONNECTED' : 'NOT LINKED'} (${onlineTelemetry.getEspCamBaseUrl()}). Spark Core: ${t.sparkOnline ? 'ONLINE' : 'STANDBY'}. Go to Studio & Boards to flash or connect USB.`;
     } else if (low.includes('energy') || low.includes('power') || low.includes('optimize')) {
       s.acMode = 'eco';
       s.targetTemp = 25.0;
       store.setActuator('floodlights', false, 'AI Optimize');
-      reply = `Optimized premise energy: AC set to Eco (25.0°C) and perimeter floodlights turned OFF. Current draw: ${Math.round(t.power)}W (${t.voltage.toFixed(1)}V).`;
+      reply = `[Local Optimizer] Set AC to Eco (25.0°C) & turned off floodlights. Current draw: ${Math.round(t.power)}W (${t.voltage.toFixed(1)}V).`;
     } else {
-      reply = `Live Vitals: ${t.temp.toFixed(1)}°C, ${t.hum.toFixed(0)}% RH, Air ${Math.round(t.gas)} ppm, Grid ${t.voltage.toFixed(1)}V (${Math.round(t.power)}W), UPS ${Math.round(t.battPct)}%. Auto-Heal is ${this.config.autoHeal ? 'ON' : 'OFF'} and Auto-Control is ${this.config.autoControl ? 'ON' : 'OFF'}. Try asking me to "run full audit", "heal all faults", or "optimize energy".`;
+      reply = `[Local Rule Engine] Live: ${t.temp.toFixed(1)}°C, Dist ${t.distance.toFixed(1)}cm, Air ${Math.round(t.gas)}ppm, Grid ${t.voltage.toFixed(1)}V. Add a Google Gemini API Key above for full conversational AI & custom code generation.`;
     }
 
     this.chatLog.push({ role: 'ai', text: reply });

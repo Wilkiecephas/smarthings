@@ -9,6 +9,7 @@ import { store } from './services/stateStore.js';
 import { onlineTelemetry } from './services/onlineTelemetry.js';
 import { aiExpert } from './services/aiExpertEngine.js';
 import { liveVisionOverlay } from './services/liveVisionOverlay.js';
+import { patchSketchWithTelemetry } from './services/sketchPatcher.js';
 import { iconSvg } from './utils/icons.js';
 import { renderMonitorView } from './views/monitorView.js';
 import { renderSensorsView } from './views/sensorsView.js';
@@ -29,10 +30,10 @@ const PRIMARY_NAV = [
 ];
 
 const SYSTEM_NAV = [
-  { id: 'cloud', icon: 'cloud', label: 'Online & Cloud' },
+  { id: 'setup', icon: 'layers', label: 'Boards & Studio' },
+  { id: 'cloud', icon: 'cloud', label: 'Cloud Servers' },
   { id: 'reports', icon: 'fileText', label: 'Reports' },
-  { id: 'examiner', icon: 'cpu', label: '120+ Sensors' },
-  { id: 'setup', icon: 'layers', label: 'Studio & Pins' }
+  { id: 'examiner', icon: 'cpu', label: '127 Sensors DB' }
 ];
 
 const ALL_NAV = [...PRIMARY_NAV, ...SYSTEM_NAV];
@@ -51,7 +52,10 @@ const ui = {
   connTab: 'serial',
   ideSketch: 'online_http',
   hostPorts: [],
-  flashStatus: ''
+  flashStatus: '',
+  aiTab: 'vision',
+  patcherInput: null,
+  patchedOutput: ''
 };
 
 function getGreeting() {
@@ -110,7 +114,7 @@ function renderActiveView(state) {
     case 'reports': return renderReportsView(state, ui.reportPeriod);
     case 'cloud': return renderCloudView(state);
     case 'examiner': return renderExaminerView(state, ui);
-    case 'setup': return renderSetupView(state, ui.pinBoard);
+    case 'setup': return renderSetupView(state, ui.pinBoard, ui);
     case 'monitor':
     default:
       return renderMonitorView(state, ui.activeSceneId);
@@ -713,11 +717,26 @@ document.addEventListener('click', async (ev) => {
   } else if (action === 'ai-heal-all') {
     aiExpert.runFullAudit(true);
     showToast('AI Auto-Heal sweep completed!', '✨');
+  } else if (action === 'ai-tab') {
+    ui.aiTab = btn.getAttribute('data-tab') || 'vision';
+    render('ai');
+  } else if (action === 'ai-save-key') {
+    const inp = document.getElementById('geminiKeyInput');
+    aiExpert.setGeminiKey(inp ? inp.value : '');
+    showToast(aiExpert.geminiApiKey ? 'Gemini AI API Key saved — Live LLM active!' : 'API Key cleared — Local Rule Engine active', '🧠');
+    render('ai');
+  } else if (action === 'ai-patch-sketch') {
+    const ta = document.getElementById('sketchPatcherInput');
+    ui.patcherInput = ta ? ta.value : (ui.patcherInput || '');
+    const res = patchSketchWithTelemetry(ui.patcherInput);
+    ui.patchedOutput = res.patchedCode;
+    showToast(`Detected ${res.analysis.pins.length} pins (${res.analysis.board}) & injected Telemetry Engine!`, '🧬');
+    render('ai');
   } else if (action === 'ai-quick-ask') {
     aiExpert.askExpert(btn.getAttribute('data-q'));
   } else if (action === 'ai-scan-ports') {
     ui.flashStatus = 'Scanning host USB serial ports...';
-    render('ai');
+    render('setup');
     try {
       const r = await fetch('/api/ports');
       const d = await r.json();
@@ -728,14 +747,14 @@ document.addEventListener('click', async (ev) => {
     } catch (e) {
       ui.flashStatus = `Port scan requires local Vite dev server: ${e.message}`;
     }
-    render('ai');
+    render('setup');
   } else if (action === 'ai-flash-board') {
     const board = btn.getAttribute('data-board') || 'uno_12in1';
     const defaultPort = ui.hostPorts.find((p) => /Arduino|CH340/i.test(p.Name))?.DeviceID || 'COM4';
     const port = window.prompt(`Enter COM Port for ${board} (close Serial Monitor first):`, defaultPort);
     if (port && port.trim()) {
-      ui.flashStatus = `AI Expert compiling & flashing ${board} on ${port.trim()}... (please wait 15–60s)`;
-      render('ai');
+      ui.flashStatus = `Compiling & flashing ${board} on ${port.trim()}... (please wait 15–60s)`;
+      render('setup');
       try {
         const r = await fetch('/api/flash-board', {
           method: 'POST',
@@ -748,16 +767,16 @@ document.addEventListener('click', async (ev) => {
       } catch (e) {
         ui.flashStatus = `Flash error: ${e.message}`;
       }
-      render('ai');
+      render('setup');
     }
   } else if (action === 'ai-test-predict-sensors') {
     await onlineTelemetry.sendEspCamCmd('SCAN');
     const sampleUno = '{"board":"Arduino Uno 12-in-1","temp":25.2,"lm35":25.0,"hum":56.0,"ldr":620,"rotary":48,"ir":0,"gas":175}';
     const currentLine = store.state.terminalLines[store.state.terminalLines.length - 1] || '';
     const lineToTest = currentLine.includes('{') || currentLine.includes('TEMP') ? currentLine : sampleUno;
-    onlineTelemetry.ingestFrame(lineToTest, 'AI Sensor Test');
+    onlineTelemetry.ingestFrame(lineToTest, 'Sensor Test');
     showToast('Active sensor test & 127-DB prediction complete!', '🧪');
-    render('ai');
+    render('setup');
   }
 });
 

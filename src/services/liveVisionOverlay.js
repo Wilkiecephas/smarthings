@@ -73,7 +73,9 @@ class LiveVisionOverlay {
       ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 10.5px monospace';
       const nowStr = new Date().toLocaleTimeString();
-      const nnTag = aiExpert.cocoModel ? 'COCO-SSD LIVE' : (cfg.neuralObj ? 'AI LOADING...' : 'MOTION ONLY');
+      const nnTag = aiExpert.cocoModel
+        ? `COCO-SSD ${aiExpert.visionMetrics.lastInferenceMs}ms`
+        : (aiExpert.visionMetrics.error ? 'MOTION ONLY (OFFLINE)' : (cfg.neuralObj ? 'LOADING AI...' : 'MOTION ONLY'));
       ctx.fillText(`${store.state.facilityName} · ${nowStr} · ${nnTag}`, 8, 16);
     }
 
@@ -170,16 +172,20 @@ class LiveVisionOverlay {
     });
 
     // 3. Neural COCO-SSD Object Detection (Human / Animal / Bird / Vehicle)
-    if (cfg.neuralObj) {
+    if (cfg.neuralObj && !aiExpert.visionMetrics.error) {
       if (!aiExpert.cocoModel && !this.objBusy) {
         this.objBusy = true;
         aiExpert.loadNeuralVision().finally(() => { this.objBusy = false; });
       } else if (aiExpert.cocoModel && !this.objBusy && Date.now() - this.lastObjRun > 950) {
         this.objBusy = true;
         this.lastObjRun = Date.now();
+        const t0 = performance.now();
         try {
           const preds = await aiExpert.cocoModel.detect(img);
+          aiExpert.visionMetrics.lastInferenceMs = Math.round(performance.now() - t0);
+          aiExpert.visionMetrics.framesAnalyzed += 1;
           const valid = preds.filter((p) => p.score >= 0.45);
+          aiExpert.visionMetrics.lastTopClass = valid[0] ? `${valid[0].class} (${Math.round(valid[0].score * 100)}%)` : 'No object';
           const scaleX = w / (img.naturalWidth || w);
           const scaleY = h / (img.naturalHeight || h);
           this.lastObjBoxes = valid.map((p) => ({
