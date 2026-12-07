@@ -19,7 +19,7 @@ function formatMessageHtml(text = '') {
 export function renderAiExpertView(state) {
   const hasKey = Boolean(aiExpert.geminiApiKey);
   const vm = aiExpert.visionMetrics;
-  const activeBoard = getBoardProfile(state.activeBoardId);
+  const activeBoard = state.activeBoardId ? getBoardProfile(state.activeBoardId) : null;
   const autoTasks = state.dailyTasks?.autonomous || [];
   const humanTasks = state.dailyTasks?.human || [];
 
@@ -31,7 +31,7 @@ export function renderAiExpertView(state) {
           <div>
             <h2 class="section-title">${iconSvg('sparkle', 18)} AI Expert Agent</h2>
             <p class="section-sub">
-              Active Board: <strong>${activeBoard.name}</strong> &bull;
+              Board: <strong>${activeBoard ? activeBoard.name : 'None Linked'}</strong> &bull;
               Vision: <span class="mono">${vm.backend} (${vm.lastInferenceMs}ms)</span>
             </p>
           </div>

@@ -23,9 +23,9 @@ class StateStore {
 
   createInitialState() {
     return {
-      facilityName: 'KyU Telemetry Lab 4',
+      facilityName: 'My Smart Premise',
       activeView: 'monitor',
-      activeBoardId: 'arduino_uno',
+      activeBoardId: null, // No board shown until user actually connects or selects one!
       boardConfig: {
         configured: false,
         hasVision: true,
@@ -33,12 +33,10 @@ class StateStore {
         confirmedSensors: ['climate', 'radar', 'light', 'energy'],
         customNotes: ''
       },
-      activeSiteId: 'site_kyu',
-      siteGps: { lat: 0.3476, lng: 32.6285, place: 'Kyambogo, Kampala' },
+      activeSiteId: 'site_main',
+      siteGps: { lat: 0.3476, lng: 32.6285, place: 'Kampala' },
       sites: [
-        { id: 'site_kyu', name: 'KyU Telemetry Lab 4', premiseModel: 'home', boardId: 'arduino_uno', lat: 0.3476, lng: 32.6285, place: 'Kyambogo, Kampala', notes: 'Main smart premise & Arduino 12-in-1 testbench' },
-        { id: 'site_agri', name: 'Entebbe Smart Farm', premiseModel: 'greenhouse', boardId: 'esp32', lat: 0.0512, lng: 32.4637, place: 'Entebbe, Uganda', notes: 'Hydroponics & drip irrigation telemetry' },
-        { id: 'site_mine', name: 'Kilembe Mine Shaft 2', premiseModel: 'mining', boardId: 'stm32', lat: 0.2073, lng: 30.0067, place: 'Kasese, Uganda', notes: 'Ventilation, methane & dewatering monitoring' }
+        { id: 'site_main', name: 'My Smart Premise', premiseModel: 'home', boardId: null, lat: 0.3476, lng: 32.6285, place: 'Kampala', notes: 'Primary premise site' }
       ],
       dismissedTip: false,
       premiseModel: 'home',
@@ -358,7 +356,13 @@ class StateStore {
     const t = this.state.telemetry;
     const off = this.state.sensorOffsets;
 
-    if (patch.temp !== undefined && this.state.sensorEnabled.temp) t.temp = Number(patch.temp) + (off.temp || 0);
+    if (patch.temp !== undefined && this.state.sensorEnabled.temp) {
+      const rawT = Number(patch.temp) + (off.temp || 0);
+      // Guard against floating/unplugged analog pins reporting impossible indoor temps (>55°C or <-10°C)
+      if (!Number.isNaN(rawT) && rawT > -10 && rawT <= 55) {
+        t.temp = rawT;
+      }
+    }
     if (patch.hum !== undefined && this.state.sensorEnabled.hum) t.hum = Number(patch.hum) + (off.hum || 0);
     if (patch.gas !== undefined && this.state.sensorEnabled.gas) t.gas = Math.max(0, Number(patch.gas) + (off.gas || 0));
     if (patch.voltage !== undefined && this.state.sensorEnabled.voltage) t.voltage = Number(patch.voltage) + (off.voltage || 0);

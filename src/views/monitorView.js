@@ -109,7 +109,7 @@ export function renderMonitorView(state, activeSceneId = null) {
   const nightGuard = state.actuators.find((a) => a.id === 'nightGuard')?.state;
   const sirenOn = state.actuators.find((a) => a.id === 'alarmSiren')?.state;
   const onlineActive = state.connection.onlineRelayActive || state.connection.mqttConnected;
-  const activeBoard = getBoardProfile(state.activeBoardId);
+  const activeBoard = state.activeBoardId ? getBoardProfile(state.activeBoardId) : null;
   const bCfg = state.boardConfig || { hasVision: true, radarTemplate: 'radar', confirmedSensors: ['climate', 'radar', 'light', 'energy'] };
   const confirmed = new Set(bCfg.confirmedSensors || ['climate', 'radar', 'light', 'energy']);
   const dynamicList = Object.values(state.dynamicChannels || {});
@@ -216,8 +216,8 @@ export function renderMonitorView(state, activeSceneId = null) {
           <button class="vital-mini" data-action="go-view" data-view="setup">
             <span class="icon-badge ${espLinked || t.sparkOnline || onlineActive ? 'emerald' : 'violet'}" style="width:26px;height:26px;">${iconSvg('cpu', 13)}</span>
             <div>
-              <div class="vital-mini-lbl">Active Board</div>
-              <div class="vital-mini-val">${activeBoard.family}</div>
+              <div class="vital-mini-lbl">Hardware</div>
+              <div class="vital-mini-val">${activeBoard ? activeBoard.family : 'Not Linked'}</div>
             </div>
           </button>
         </div>
@@ -283,7 +283,7 @@ export function renderMonitorView(state, activeSceneId = null) {
           <label><input type="checkbox" ${state.cameraAi.neuralObj ? 'checked' : ''} data-action="cam-ai-toggle" data-key="neuralObj" /> Neural AI</label>
           <label><input type="checkbox" ${state.cameraAi.autoSnap ? 'checked' : ''} data-action="cam-ai-toggle" data-key="autoSnap" /> Auto-Snap</label>
           <label><input type="checkbox" ${state.cameraAi.timestamp ? 'checked' : ''} data-action="cam-ai-toggle" data-key="timestamp" /> HUD</label>
-          <span style="margin-left:auto;color:var(--text-muted);">${activeBoard.family}</span>
+          <span style="margin-left:auto;color:var(--text-muted);">${activeBoard ? activeBoard.family : 'Camera'}</span>
         </div>
 
         <!-- Non-Blocking GPS & Timestamp Strip Under Camera -->
@@ -295,13 +295,13 @@ export function renderMonitorView(state, activeSceneId = null) {
       ` : ''}
     </section>
 
-    <!-- 3. PREDESIGNED GROUPED SENSOR UI TEMPLATES (Auto-Composed for Active Board!) -->
+    <!-- 3. LIVE SENSORS INTERFACE -->
     <section>
       <div class="section-head" style="margin-bottom:10px;">
-        <h2 class="section-title">${iconSvg('sensors', 17)} ${activeBoard.name} — Grouped Sensor Interface</h2>
+        <h2 class="section-title">${iconSvg('sensors', 17)} ${activeBoard ? `${activeBoard.name} Sensors` : 'Environment &amp; Sensors'}</h2>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-size:12px;color:var(--text-muted);">Source: <strong class="mono">${t.lastSource}</strong></span>
-          <button class="btn btn-sm" data-action="open-board-wizard">⚙️ Configure Board UI</button>
+          <button class="btn btn-sm" data-action="open-board-wizard">⚙️ Customize Layout</button>
         </div>
       </div>
 

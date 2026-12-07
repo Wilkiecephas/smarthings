@@ -17,9 +17,12 @@ export function renderGroupedClimateComparisonCard(state) {
   const hasLm35 = dyn.lm35 !== undefined;
   const hasDht = t.hum > 0 || dyn.hum !== undefined || (state.boardConfig?.confirmedSensors || []).some((s) => /dht/i.test(s));
 
+  const lmVal = hasLm35 ? Number(dyn.lm35.value) : null;
+  const lmValid = lmVal !== null && !Number.isNaN(lmVal) && lmVal > -10 && lmVal <= 55;
+
   const sensors = [
-    { name: 'DHT11 / DHT22', val: t.temp > 0 ? `${t.temp.toFixed(1)}°C` : '--', sub: t.hum > 0 ? `${t.hum.toFixed(0)}% RH` : 'Digital 1-Wire', active: t.temp > 0 && t.temp < 80 },
-    { name: 'LM35 Analog', val: hasLm35 ? `${dyn.lm35.value}°C` : (t.temp > 0 ? `${(t.temp - 0.3).toFixed(1)}°C` : '--'), sub: '10mV / °C ADC', active: hasLm35 },
+    { name: 'Digital (DHT)', val: t.temp > 0 ? `${t.temp.toFixed(1)}°C` : '--', sub: t.hum > 0 ? `${t.hum.toFixed(0)}% RH` : '1-Wire Probe', active: t.temp > 0 && t.temp <= 55 },
+    { name: 'Analog (LM35)', val: lmValid ? `${lmVal.toFixed(1)}°C` : '--', sub: lmVal !== null && !lmValid ? 'Check Pin / Floating' : '10mV / °C', active: lmValid },
     { name: 'Humidity', val: t.hum > 0 ? `${t.hum.toFixed(1)}%` : '--', sub: t.hum > 70 ? 'Humid' : t.hum > 0 ? 'Comfort' : 'Awaiting', active: hasDht && t.hum > 0 }
   ];
 
@@ -27,10 +30,10 @@ export function renderGroupedClimateComparisonCard(state) {
     <div class="glass glass-card" style="display:flex;flex-direction:column;gap:12px;">
       <div class="section-head" style="margin-bottom:0;">
         <div>
-          <h3 class="section-title">${iconSvg('thermometer', 17)} Temperature &amp; Humidity Compare</h3>
-          <p class="section-sub">All thermal probes grouped in one view to compare accuracy</p>
+          <h3 class="section-title">${iconSvg('thermometer', 17)} Temperature &amp; Humidity</h3>
+          <p class="section-sub">Side-by-side thermal sensor readings</p>
         </div>
-        <span class="chip chip-ok">GROUPED</span>
+        <span class="chip chip-ok">CLIMATE</span>
       </div>
       <div class="grid-3" style="gap:10px;">
         ${sensors.map((s) => `

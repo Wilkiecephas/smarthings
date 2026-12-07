@@ -979,10 +979,10 @@ document.addEventListener('change', (ev) => {
       showToast(`Camera AI ${key}: ${el.checked ? 'ON' : 'OFF'}`, '👁️');
     }
   } else if (action === 'select-active-board') {
-    store.state.activeBoardId = el.value;
+    store.state.activeBoardId = el.value || null;
     store.save();
-    store.addDailyTask('human', `Selected active board profile: ${el.value}`);
-    showToast(`Active board switched to ${el.options[el.selectedIndex]?.text || el.value}`, '🔌');
+    store.addDailyTask('human', el.value ? `Selected active board: ${el.value}` : 'Cleared active board selection.');
+    showToast(el.value ? `Active board: ${el.options[el.selectedIndex]?.text || el.value}` : 'Cleared board selection', '🔌');
     render('setup');
   } else if (action === 'ai-select-model') {
     aiExpert.setLlmModel(el.value);

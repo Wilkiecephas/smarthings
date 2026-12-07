@@ -159,17 +159,18 @@ export function renderSetupView(state, selectedBoard = 'esp32cam', ui = {}) {
   const predicted = universalMapper.predictedSensors || [];
   const activeMapEntries = Object.entries(universalMapper.activeMap || {});
 
-  const activeBoard = getBoardProfile(state.activeBoardId);
+  const activeBoard = state.activeBoardId ? getBoardProfile(state.activeBoardId) : null;
 
   return `
     <!-- 1. UNIVERSAL BOARD SELECTOR, ONLINE FLASHERS & LIVE AUTO-MAPPER -->
     <section class="glass glass-card">
       <div class="section-head">
         <div>
-          <h2 class="section-title">🔌 Board Manager &amp; Universal Auto-Mapper</h2>
-          <p class="section-sub">Pick ANY board (or choose Custom/Unmapped for AI-guided setup) — use browser online flashers or local USB</p>
+          <h2 class="section-title">🔌 Board Manager &amp; Auto-Mapper</h2>
+          <p class="section-sub">Add a board only when you're ready — connect via USB Serial or browser online flashers</p>
         </div>
         <select class="glass-select" style="max-width:100%;" data-action="select-active-board" title="Select Active Microcontroller">
+          <option value="" ${!state.activeBoardId ? 'selected' : ''}>— Select a Board —</option>
           ${BOARD_PROFILES.map((bp) => `
             <option value="${bp.id}" ${state.activeBoardId === bp.id ? 'selected' : ''}>${bp.name}</option>
           `).join('')}
@@ -180,14 +181,14 @@ export function renderSetupView(state, selectedBoard = 'esp32cam', ui = {}) {
         <!-- Active Board Controls & Online Flasher -->
         <div style="padding:14px 16px;border-radius:16px;background:var(--glass-bg-soft);border:1px solid var(--glass-border);display:flex;flex-direction:column;gap:9px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="font-size:13.5px;">${activeBoard.name}</strong>
-            <span class="chip chip-ok">${activeBoard.family} · ${activeBoard.defaultBaud} baud</span>
+            <strong style="font-size:13.5px;">${activeBoard ? activeBoard.name : 'No Board Selected Yet'}</strong>
+            ${activeBoard ? `<span class="chip chip-ok">${activeBoard.family} · ${activeBoard.defaultBaud} baud</span>` : '<span class="chip">STANDBY</span>'}
           </div>
-          <div style="font-size:12px;color:var(--text-secondary);">${activeBoard.notes}</div>
+          <div style="font-size:12px;color:var(--text-secondary);">${activeBoard ? activeBoard.notes : 'Choose a board from the dropdown above or click Connect USB Serial to auto-detect.'}</div>
           <div style="display:flex;gap:7px;flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" data-action="do-connect-serial-auto">🔌 Connect USB Serial</button>
-            ${activeBoard.onlineFlasherUrl ? `<a class="btn btn-sm" href="${activeBoard.onlineFlasherUrl}" target="_blank" rel="noopener">🌐 ${activeBoard.onlineFlasherName}</a>` : ''}
-            ${activeBoard.flashTarget ? `<button class="btn btn-sm" data-action="ai-flash-board" data-board="${activeBoard.flashTarget}">⚡ Local Flash</button>` : ''}
+            ${activeBoard?.onlineFlasherUrl ? `<a class="btn btn-sm" href="${activeBoard.onlineFlasherUrl}" target="_blank" rel="noopener">🌐 ${activeBoard.onlineFlasherName}</a>` : ''}
+            ${activeBoard?.flashTarget ? `<button class="btn btn-sm" data-action="ai-flash-board" data-board="${activeBoard.flashTarget}">⚡ Local Flash</button>` : ''}
             <button class="btn btn-sm" data-action="ai-scan-ports">🔍 Scan COM</button>
           </div>
           <div class="input-row-wrap" style="margin-top:4px;">
