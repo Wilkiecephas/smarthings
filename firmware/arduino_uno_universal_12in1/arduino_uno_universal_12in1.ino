@@ -47,20 +47,22 @@ bool readDHT11() {
   pinMode(PIN_DHT11, INPUT_PULLUP);
 
   unsigned long t0 = micros();
-  while (digitalRead(PIN_DHT11) == HIGH) if (micros() - t0 > 120) return false;
+  noInterrupts();
+  while (digitalRead(PIN_DHT11) == HIGH) if (micros() - t0 > 120) { interrupts(); return false; }
   t0 = micros();
-  while (digitalRead(PIN_DHT11) == LOW)  if (micros() - t0 > 120) return false;
+  while (digitalRead(PIN_DHT11) == LOW)  if (micros() - t0 > 120) { interrupts(); return false; }
   t0 = micros();
-  while (digitalRead(PIN_DHT11) == HIGH) if (micros() - t0 > 120) return false;
+  while (digitalRead(PIN_DHT11) == HIGH) if (micros() - t0 > 120) { interrupts(); return false; }
 
   for (int i = 0; i < 40; i++) {
     t0 = micros();
-    while (digitalRead(PIN_DHT11) == LOW) if (micros() - t0 > 90) return false;
+    while (digitalRead(PIN_DHT11) == LOW) if (micros() - t0 > 90) { interrupts(); return false; }
     t0 = micros();
-    while (digitalRead(PIN_DHT11) == HIGH) if (micros() - t0 > 110) return false;
+    while (digitalRead(PIN_DHT11) == HIGH) if (micros() - t0 > 110) { interrupts(); return false; }
     d[i >> 3] <<= 1;
     if ((micros() - t0) > 42) d[i >> 3] |= 1;
   }
+  interrupts();
   if (((d[0] + d[1] + d[2] + d[3]) & 0xFF) != d[4]) return false;
   dhtHum  = d[0] + d[1] * 0.1;
   dhtTemp = d[2] + d[3] * 0.1;
@@ -108,10 +110,11 @@ void loop() {
     lastSend = millis();
     dhtOk = readDHT11();
 
-    int potRaw  = analogRead(PIN_POT);
-    int ldrRaw  = analogRead(PIN_LDR);
-    int lm35Raw = analogRead(PIN_LM35);
-    int gasRaw  = analogRead(PIN_GAS);
+    // Double-read ADC pins to let AVR internal S/H capacitor settle (eliminates crosstalk)
+    analogRead(PIN_POT);  delayMicroseconds(100); int potRaw  = analogRead(PIN_POT);
+    analogRead(PIN_LDR);  delayMicroseconds(100); int ldrRaw  = analogRead(PIN_LDR);
+    analogRead(PIN_LM35); delayMicroseconds(100); int lm35Raw = analogRead(PIN_LM35);
+    analogRead(PIN_GAS);  delayMicroseconds(100); int gasRaw  = analogRead(PIN_GAS);
     int irState = (digitalRead(PIN_IR) == LOW) ? 1 : 0;
     int btn1    = (digitalRead(PIN_BTN1) == LOW) ? 1 : 0;
 

@@ -20,7 +20,7 @@ import { renderSitesView, startEarthGlobeAnimation } from './views/sitesView.js'
 import { renderHelpView } from './views/helpView.js';
 import { renderGalleryView, renderAlarmsView, renderReportsView } from './views/operationsViews.js';
 import { renderExaminerView, renderSetupView, EXAMINER_SAMPLES } from './views/hardwareViews.js';
-import { renderRoomDrawerModal, renderConnectionModal, renderIdeModal, renderMobileMoreSheet } from './views/modals.js';
+import { renderRoomDrawerModal, renderConnectionModal, renderIdeModal, renderMobileMoreSheet, renderBoardOnboardingWizard } from './views/modals.js';
 
 const PRIMARY_NAV = [
   { id: 'monitor', icon: 'home', label: 'Home' },
@@ -342,7 +342,9 @@ function render(reason = 'full') {
   // Render Modal / Bubble Drawer / Mobile Sheet Root ONLY when needed
   const modalRoot = document.getElementById('modalRoot');
   if (modalRoot) {
-    if (ui.modal === 'room') {
+    if (ui.modal === 'board_wizard') {
+      modalRoot.innerHTML = renderBoardOnboardingWizard(state);
+    } else if (ui.modal === 'room') {
       modalRoot.innerHTML = renderRoomDrawerModal(state, ui.drawerZoneId);
     } else if (ui.modal === 'more') {
       modalRoot.innerHTML = renderMobileMoreSheet(state);
@@ -617,9 +619,25 @@ document.addEventListener('click', async (ev) => {
       showToast(`Switched to Remote Client: ${cl.name}`, '🌍');
       render('cloud');
     }
+  } else if (action === 'open-board-wizard') {
+    ui.modal = 'board_wizard';
+    render('wizard');
+  } else if (action === 'set-radar-template') {
+    store.state.boardConfig.radarTemplate = btn.getAttribute('data-mode') || 'radar';
+    store.save();
+    render('radar');
+  } else if (action === 'board-test-beep') {
+    await onlineTelemetry.sendEspCamCmd('TEST_BEEP');
+    showToast('Sent CMD,TEST_BEEP to board buzzer!', '🔔');
   } else if (action === 'do-connect-serial-auto') {
     const res = await onlineTelemetry.connectSerial('auto');
-    showToast(res.ok ? 'Auto-detected & mapped USB board!' : res.error, '🔌');
+    if (res.ok) {
+      showToast('Board linked! Confirm auto-gathered sensors to build your Home UI.', '🧭');
+      ui.modal = 'board_wizard';
+      render('wizard');
+    } else {
+      showToast(res.error, '⚠️');
+    }
   } else if (action === 'ts-push') {
     const res = await onlineTelemetry.pushThingSpeak();
     showToast(res.ok ? `Uploaded to ThingSpeak (#${res.entryId})` : res.error);
@@ -850,6 +868,25 @@ document.addEventListener('submit', (ev) => {
     if (input && input.value.trim()) {
       aiExpert.askExpert(input.value.trim());
     }
+  } else if (ev.target?.id === 'boardWizardForm') {
+    ev.preventDefault();
+    const hasVision = Boolean(document.getElementById('wizHasVision')?.checked);
+    const radarTemplate = document.getElementById('wizRadarMode')?.value || 'radar';
+    const checkedMods = [...document.querySelectorAll('input[name="wizMod"]:checked')].map((x) => x.value);
+    const customNotes = document.getElementById('wizCustomNotes')?.value?.trim() || '';
+    store.state.boardConfig = {
+      configured: true,
+      hasVision,
+      radarTemplate,
+      confirmedSensors: checkedMods.length ? checkedMods : ['climate', 'light'],
+      customNotes
+    };
+    if (customNotes) aiExpert.setAttachedDocs(customNotes);
+    store.save();
+    store.addDailyTask('human', `Configured board UI (${checkedMods.join(', ')} | Vision: ${hasVision ? 'ON' : 'OFF'} | Radar: ${radarTemplate}).`);
+    ui.modal = null;
+    showToast('Custom Board Home UI built!', '✨');
+    store.setView('monitor');
   } else if (ev.target?.id === 'newSiteForm') {
     ev.preventDefault();
     const name = document.getElementById('newSiteName')?.value?.trim();

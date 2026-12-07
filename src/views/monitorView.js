@@ -12,6 +12,12 @@
 import { PREMISE_MODELS, getTimeSlot } from '../data/premiseModels.js';
 import { getBoardProfile } from '../data/boardProfiles.js';
 import { QUICK_TIPS } from './helpView.js';
+import {
+  renderGroupedClimateComparisonCard,
+  renderRadarSpatialCard,
+  renderAmbientLightCard,
+  renderShieldControlsCard
+} from './sensorWidgetTemplates.js';
 import { captureHudSnapshot } from '../services/snapshotCanvas.js';
 import { onlineTelemetry } from '../services/onlineTelemetry.js';
 import { iconSvg } from '../utils/icons.js';
@@ -104,6 +110,8 @@ export function renderMonitorView(state, activeSceneId = null) {
   const sirenOn = state.actuators.find((a) => a.id === 'alarmSiren')?.state;
   const onlineActive = state.connection.onlineRelayActive || state.connection.mqttConnected;
   const activeBoard = getBoardProfile(state.activeBoardId);
+  const bCfg = state.boardConfig || { hasVision: true, radarTemplate: 'radar', confirmedSensors: ['climate', 'radar', 'light', 'energy'] };
+  const confirmed = new Set(bCfg.confirmedSensors || ['climate', 'radar', 'light', 'energy']);
   const dynamicList = Object.values(state.dynamicChannels || {});
   const espLinked = state.connection.espCamConnected;
   const streamActive = state.connection.espCamStreamActive;
@@ -147,8 +155,8 @@ export function renderMonitorView(state, activeSceneId = null) {
       </div>
     </section>
 
-    <!-- 2. BENTO HERO: Desktop = 3-Col (Climate | Energy | Camera) | Mobile = Climate -> Camera -> Energy -->
-    <section class="bento-hero">
+    <!-- 2. BENTO HERO: Adapts automatically if board has NO Vision/Camera! -->
+    <section class="bento-hero" style="${!bCfg.hasVision ? 'grid-template-columns: 1fr 1fr;' : ''}">
       <!-- Compact Nest / Ecobee Radial Climate Dial + Vitals Under Steppers -->
       <div class="glass glass-card climate-card bento-climate mode-${activeMode}" style="padding:16px 18px;">
         <div class="section-head" style="width:100%;margin-bottom:4px;">
@@ -248,7 +256,8 @@ export function renderMonitorView(state, activeSceneId = null) {
         </div>
       </div>
 
-      <!-- Live Vision & Camera (Works with ANY IP/MJPEG/Cloud Camera) -->
+      ${bCfg.hasVision ? `
+      <!-- Live Vision & Camera (Only shown when board has Vision capability!) -->
       <div class="glass glass-card bento-camera" style="display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px;">
         <div class="section-head" style="margin-bottom:8px;">
           <h3 class="section-title">
@@ -277,44 +286,31 @@ export function renderMonitorView(state, activeSceneId = null) {
           <span style="margin-left:auto;color:var(--text-muted);">${activeBoard.family}</span>
         </div>
 
-        <!-- Non-Blocking GPS & Timestamp Strip Under Camera (Photos get tiny corner map stamp) -->
+        <!-- Non-Blocking GPS & Timestamp Strip Under Camera -->
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:var(--text-secondary);">
           <span class="mono">📍 ${state.siteGps?.place || 'Site'} (${Number(state.siteGps?.lat || 0).toFixed(4)}, ${Number(state.siteGps?.lng || 0).toFixed(4)})</span>
           <button class="btn btn-sm" style="padding:3px 8px;font-size:10.5px;" data-action="go-view" data-view="sites">🌍 Map</button>
         </div>
       </div>
+      ` : ''}
     </section>
 
-    <!-- 3. DYNAMIC LIVE SENSORS INTERFACE (Auto-Built for ANY Connected Board!) -->
+    <!-- 3. PREDESIGNED GROUPED SENSOR UI TEMPLATES (Auto-Composed for Active Board!) -->
     <section>
       <div class="section-head" style="margin-bottom:10px;">
-        <h2 class="section-title">${iconSvg('sensors', 17)} Live Board Sensors (${activeBoard.name})</h2>
-        <span style="font-size:12px;color:var(--text-muted);">Source: <strong class="mono">${t.lastSource}</strong></span>
+        <h2 class="section-title">${iconSvg('sensors', 17)} ${activeBoard.name} — Grouped Sensor Interface</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--text-muted);">Source: <strong class="mono">${t.lastSource}</strong></span>
+          <button class="btn btn-sm" data-action="open-board-wizard">⚙️ Configure Board UI</button>
+        </div>
       </div>
-      ${dynamicList.length > 0 ? `
-        <div class="grid-4" style="grid-template-columns:repeat(auto-fit, minmax(165px, 1fr));">
-          ${dynamicList.map((ch) => `
-            <div class="glass" style="padding:14px 16px;border-radius:18px;border-color:${ch.alert ? 'var(--danger)' : 'var(--glass-border)'};background:${ch.alert ? 'var(--danger-soft)' : 'var(--glass-bg)'};">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">${ch.label}</span>
-                <span class="chip ${ch.alert ? 'chip-danger' : 'chip-ok'}">${ch.alert ? 'ALERT' : 'LIVE'}</span>
-              </div>
-              <div class="mono" style="font-size:23px;font-weight:800;margin-top:6px;">${ch.value} <span style="font-size:12px;font-weight:600;">${ch.unit}</span></div>
-            </div>
-          `).join('')}
-        </div>
-      ` : `
-        <div class="glass" style="padding:16px 18px;border-radius:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-          <div>
-            <strong>Awaiting live packets from ${activeBoard.name}</strong>
-            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Connect your board in <strong>Boards &amp; Studio</strong> (or ask <strong>AI Expert</strong> to generate code &amp; custom sensor cards for any board).</div>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button class="btn btn-primary btn-sm" data-action="go-view" data-view="setup">Select &amp; Connect Board</button>
-            <button class="btn btn-sm" data-action="go-view" data-view="ai">Ask AI Expert</button>
-          </div>
-        </div>
-      `}
+
+      <div class="grid-2">
+        ${confirmed.has('climate') ? renderGroupedClimateComparisonCard(state) : ''}
+        ${confirmed.has('radar') ? renderRadarSpatialCard(state) : ''}
+        ${confirmed.has('light') ? renderAmbientLightCard(state) : ''}
+        ${confirmed.has('shield') || dynamicList.some((c) => ['rotary', 'ir'].includes(c.key)) ? renderShieldControlsCard(state) : ''}
+      </div>
     </section>
 
     <!-- 4. SPATIAL ROOMS BENTO (Tap any room for Bubble-Card Popup Drawer!) -->

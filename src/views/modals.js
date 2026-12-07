@@ -7,7 +7,103 @@
 
 import { FIRMWARE_TEMPLATES } from '../data/boardPinouts.js';
 import { PREMISE_MODELS } from '../data/premiseModels.js';
+import { getBoardProfile } from '../data/boardProfiles.js';
+import { universalMapper } from '../services/universalMapper.js';
 import { iconSvg } from '../utils/icons.js';
+
+/**
+ * GUIDED BOARD-LINK CONFIGURATION WIZARD (Locks user to setup on new board link!)
+ * Shows Auto-Gather detected sensors with % confidence & count, lets user correct
+ * sensors, toggle Vision/Camera capability & Radar template, or paste docs -> auto-builds Home UI!
+ */
+export function renderBoardOnboardingWizard(state) {
+  const board = getBoardProfile(state.activeBoardId);
+  const predicted = universalMapper.predictedSensors || [];
+  const cfg = state.boardConfig || { hasVision: true, radarTemplate: 'radar', confirmedSensors: ['climate', 'radar', 'light', 'shield'] };
+  const confirmed = new Set(cfg.confirmedSensors || []);
+
+  const modules = [
+    { id: 'climate', label: '🌡️ Grouped Temp & Humidity Compare (DHT11 / LM35 / DHT22)' },
+    { id: 'radar', label: '🎯 Proximity, PIR & Radar (Polar Scope or Simple)' },
+    { id: 'light', label: '☀️🌙 Ambient Light & Day/Night Sky (LDR / Lux)' },
+    { id: 'shield', label: '🎛️ Rotary Knob, IR & Buzzer Add-On Controls' },
+    { id: 'energy', label: '⚡ Energy & AC Mains Grid Ring' }
+  ];
+
+  return `
+    <div class="modal-backdrop">
+      <div class="glass-strong modal-panel wide" role="dialog" aria-modal="true" style="max-width:780px;">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">🧭 Configure Linked Board — ${board.name}</h2>
+            <p class="section-sub">Auto-Gather detected <strong>${predicted.length}</strong> sensor signature(s). Confirm or correct below to build your custom Home UI.</p>
+          </div>
+          <span class="chip chip-ok">SETUP REQUIRED</span>
+        </div>
+
+        <!-- Auto-Gather Detected Sensors with % Confidence -->
+        <div style="padding:12px 14px;border-radius:14px;background:var(--glass-bg-soft);border:1px solid var(--glass-border);margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">
+            Auto-Gathered Sensors (${predicted.length} detected · Format: <span class="mono">${universalMapper.lastDetectedFormat}</span>)
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${predicted.length
+              ? predicted.map((s) => `<span class="chip chip-ok">${s.model} (${s.confidence}%) · ${s.pin}</span>`).join('')
+              : '<span style="font-size:12px;color:var(--text-muted);">Waiting for live packets or pick your modules below — you can also type sensors or paste board docs!</span>'}
+          </div>
+        </div>
+
+        <form id="boardWizardForm" style="display:flex;flex-direction:column;gap:14px;">
+          <!-- Vision & Radar Template Choices -->
+          <div class="grid-2" style="gap:10px;">
+            <label style="padding:12px 14px;border-radius:14px;background:var(--glass-bg-soft);border:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+              <div>
+                <strong style="font-size:13px;">📷 Board Has Camera / Vision</strong>
+                <div style="font-size:11px;color:var(--text-muted);">Uncheck to hide Camera card on Home</div>
+              </div>
+              <input id="wizHasVision" type="checkbox" ${cfg.hasVision ? 'checked' : ''} />
+            </label>
+
+            <div style="padding:12px 14px;border-radius:14px;background:var(--glass-bg-soft);border:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div>
+                <strong style="font-size:13px;">🎯 Motion/Distance Style</strong>
+                <div style="font-size:11px;color:var(--text-muted);">Polar Radar or Simple Card</div>
+              </div>
+              <select id="wizRadarMode" class="glass-select" style="padding:5px 8px;font-size:12px;">
+                <option value="radar" ${cfg.radarTemplate === 'radar' ? 'selected' : ''}>Radar Sweep</option>
+                <option value="simple" ${cfg.radarTemplate === 'simple' ? 'selected' : ''}>Simple Card</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Predesigned Grouped UI Modules Checklist -->
+          <div>
+            <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Select Predesigned UI Modules for Home:</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:8px;">
+              ${modules.map((m) => `
+                <label style="padding:10px 12px;border-radius:12px;background:var(--glass-bg-soft);border:1px solid var(--glass-border);display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+                  <input type="checkbox" name="wizMod" value="${m.id}" ${confirmed.has(m.id) ? 'checked' : ''} />
+                  <span>${m.label}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Manual Sensor Corrections / Board Docs for AI Auto-Map -->
+          <div>
+            <div style="font-size:12px;font-weight:700;margin-bottom:5px;">Manual Sensor Corrections or Board Docs (Optional — passed to AI Expert):</div>
+            <textarea id="wizCustomNotes" class="glass-textarea" rows="2" placeholder="e.g. dht11 on D4, lm35 on A2, ldr on A1, rotary pot on A0, buzzer on D5...">${cfg.customNotes || ''}</textarea>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button type="button" class="btn" data-action="close-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">✨ Confirm &amp; Build My Home UI</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
 
 export function renderMobileMoreSheet(state) {
   const activeAlarms = state.alarms.filter((a) => a.status === 'Active').length;

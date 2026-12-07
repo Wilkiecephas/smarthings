@@ -26,6 +26,13 @@ class StateStore {
       facilityName: 'KyU Telemetry Lab 4',
       activeView: 'monitor',
       activeBoardId: 'arduino_uno',
+      boardConfig: {
+        configured: false,
+        hasVision: true,
+        radarTemplate: 'radar', // 'radar' | 'simple'
+        confirmedSensors: ['climate', 'radar', 'light', 'energy'],
+        customNotes: ''
+      },
       activeSiteId: 'site_kyu',
       siteGps: { lat: 0.3476, lng: 32.6285, place: 'Kyambogo, Kampala' },
       sites: [
@@ -188,6 +195,7 @@ class StateStore {
       const saved = JSON.parse(raw);
       if (saved.facilityName) this.state.facilityName = saved.facilityName;
       if (saved.activeBoardId) this.state.activeBoardId = saved.activeBoardId;
+      if (saved.boardConfig) this.state.boardConfig = { ...this.state.boardConfig, ...saved.boardConfig };
       if (saved.activeSiteId) this.state.activeSiteId = saved.activeSiteId;
       if (saved.siteGps) this.state.siteGps = saved.siteGps;
       if (Array.isArray(saved.sites) && saved.sites.length) this.state.sites = saved.sites;
@@ -212,6 +220,7 @@ class StateStore {
       const toPersist = {
         facilityName: this.state.facilityName,
         activeBoardId: this.state.activeBoardId,
+        boardConfig: this.state.boardConfig,
         activeSiteId: this.state.activeSiteId,
         siteGps: this.state.siteGps,
         sites: this.state.sites,
