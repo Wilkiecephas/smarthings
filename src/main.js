@@ -16,12 +16,15 @@ import { renderSensorsView } from './views/sensorsView.js';
 import { renderControlsView } from './views/controlsView.js';
 import { renderCloudView } from './views/cloudView.js';
 import { renderAiExpertView } from './views/aiExpertView.js';
+import { renderSitesView, startEarthGlobeAnimation } from './views/sitesView.js';
+import { renderHelpView } from './views/helpView.js';
 import { renderGalleryView, renderAlarmsView, renderReportsView } from './views/operationsViews.js';
 import { renderExaminerView, renderSetupView, EXAMINER_SAMPLES } from './views/hardwareViews.js';
 import { renderRoomDrawerModal, renderConnectionModal, renderIdeModal, renderMobileMoreSheet } from './views/modals.js';
 
 const PRIMARY_NAV = [
   { id: 'monitor', icon: 'home', label: 'Home' },
+  { id: 'sites', icon: 'layers', label: 'My Sites' },
   { id: 'ai', icon: 'sparkle', label: 'AI Expert' },
   { id: 'sensors', icon: 'sensors', label: 'Sensors' },
   { id: 'controls', icon: 'sliders', label: 'Automations' },
@@ -30,10 +33,11 @@ const PRIMARY_NAV = [
 ];
 
 const SYSTEM_NAV = [
-  { id: 'setup', icon: 'layers', label: 'Boards & Studio' },
+  { id: 'setup', icon: 'cpu', label: 'Boards & Studio' },
   { id: 'cloud', icon: 'cloud', label: 'Cloud Servers' },
   { id: 'reports', icon: 'fileText', label: 'Reports' },
-  { id: 'examiner', icon: 'cpu', label: '127 Sensors DB' }
+  { id: 'examiner', icon: 'sensors', label: '127 Sensors DB' },
+  { id: 'help', icon: 'sparkle', label: 'Help & Tips' }
 ];
 
 const ALL_NAV = [...PRIMARY_NAV, ...SYSTEM_NAV];
@@ -55,7 +59,10 @@ const ui = {
   flashStatus: '',
   aiTab: 'vision',
   patcherInput: null,
-  patchedOutput: ''
+  patchedOutput: '',
+  zoomedSiteId: null,
+  draftLat: '',
+  draftLng: ''
 };
 
 function getGreeting() {
@@ -106,6 +113,8 @@ function checkAutoTimeScene(force = false) {
 
 function renderActiveView(state) {
   switch (state.activeView) {
+    case 'sites': return renderSitesView(state, ui);
+    case 'help': return renderHelpView();
     case 'ai': return renderAiExpertView(state, ui);
     case 'sensors': return renderSensorsView(state, ui.sensorCat);
     case 'controls': return renderControlsView(state);
@@ -322,6 +331,12 @@ function render(reason = 'full') {
   if (keepLiveCam) {
     const placeholder = viewRoot.querySelector('.cam-frame');
     if (placeholder) placeholder.replaceWith(existingCamFrame);
+  }
+
+  // Start spinning 3D-style Round Earth whenever on My Sites without zoomed Google Map
+  if (state.activeView === 'sites' && !ui.zoomedSiteId) {
+    const activeSite = state.sites.find((s) => s.id === state.activeSiteId) || null;
+    startEarthGlobeAnimation(state.sites, activeSite);
   }
 
   // Render Modal / Bubble Drawer / Mobile Sheet Root ONLY when needed
@@ -738,6 +753,48 @@ document.addEventListener('click', async (ev) => {
     ui.patchedOutput = res.patchedCode;
     showToast(`Detected ${res.analysis.pins.length} pins (${res.analysis.board}) & injected Telemetry Engine!`, '🧬');
     render('ai');
+  } else if (action === 'dismiss-tip') {
+    store.state.dismissedTip = true;
+    store.save();
+    render('tip');
+  } else if (action === 'site-zoom') {
+    ui.zoomedSiteId = btn.getAttribute('data-id');
+    render('sites');
+  } else if (action === 'site-back-globe') {
+    ui.zoomedSiteId = null;
+    render('sites');
+  } else if (action === 'site-launch-monitor') {
+    ev.stopPropagation();
+    const id = btn.getAttribute('data-id');
+    const site = store.state.sites.find((s) => s.id === id);
+    if (site) {
+      store.state.activeSiteId = site.id;
+      store.state.facilityName = site.name;
+      store.state.activeBoardId = site.boardId || store.state.activeBoardId;
+      store.state.siteGps = { lat: Number(site.lat), lng: Number(site.lng), place: site.place || site.name };
+      store.setPremiseModel(site.premiseModel || 'home');
+      store.addDailyTask('human', `Launched site "${site.name}" (${site.lat}, ${site.lng}).`);
+      showToast(`Launched ${site.name} (${site.place || 'GPS'})`, '🚀');
+      store.setView('monitor');
+    }
+  } else if (action === 'site-use-my-gps') {
+    if (!navigator.geolocation) {
+      showToast('Browser Geolocation not supported', '⚠️');
+    } else {
+      showToast('Fetching your live GPS coordinates...', '📍');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          ui.draftLat = pos.coords.latitude.toFixed(5);
+          ui.draftLng = pos.coords.longitude.toFixed(5);
+          store.state.siteGps = { lat: pos.coords.latitude, lng: pos.coords.longitude, place: 'Live GPS' };
+          store.save();
+          showToast(`GPS captured: ${ui.draftLat}, ${ui.draftLng}`, '📍');
+          render('sites');
+        },
+        (err) => showToast(`GPS error: ${err.message}`, '⚠️'),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
   } else if (action === 'ai-quick-ask') {
     aiExpert.askExpert(btn.getAttribute('data-q'));
   } else if (action === 'ai-scan-ports') {
@@ -793,6 +850,26 @@ document.addEventListener('submit', (ev) => {
     if (input && input.value.trim()) {
       aiExpert.askExpert(input.value.trim());
     }
+  } else if (ev.target?.id === 'newSiteForm') {
+    ev.preventDefault();
+    const name = document.getElementById('newSiteName')?.value?.trim();
+    const premiseModel = document.getElementById('newSiteModel')?.value || 'home';
+    const boardId = document.getElementById('newSiteBoard')?.value || 'arduino_uno';
+    const lat = parseFloat(document.getElementById('newSiteLat')?.value || '0');
+    const lng = parseFloat(document.getElementById('newSiteLng')?.value || '0');
+    const place = document.getElementById('newSitePlace')?.value?.trim() || 'Custom Location';
+    if (!name || Number.isNaN(lat) || Number.isNaN(lng)) {
+      showToast('Enter a valid name and GPS lat/lng', '⚠️');
+      return;
+    }
+    const id = `site_${Date.now().toString(36)}`;
+    store.state.sites.push({ id, name, premiseModel, boardId, lat, lng, place });
+    store.state.activeSiteId = id;
+    store.save();
+    store.addDailyTask('human', `Created new site "${name}" at GPS (${lat.toFixed(4)}, ${lng.toFixed(4)}).`);
+    ui.zoomedSiteId = id;
+    showToast(`Pinned "${name}" to Earth!`, '🌍');
+    render('sites');
   }
 });
 

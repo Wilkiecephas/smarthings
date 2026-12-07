@@ -12,12 +12,12 @@ import { iconSvg } from '../utils/icons.js';
 export function renderMobileMoreSheet(state) {
   const activeAlarms = state.alarms.filter((a) => a.status === 'Active').length;
   const items = [
+    { id: 'sites', icon: 'layers', label: 'My Sites 🌍', tint: 'cyan' },
     { id: 'ai', icon: 'sparkle', label: 'AI Expert', tint: 'violet' },
     { id: 'gallery', icon: 'camera', label: 'Gallery', tint: 'cyan' },
     { id: 'alarms', icon: 'bell', label: activeAlarms ? `Alarms (${activeAlarms})` : 'Alarms', tint: 'rose' },
-    { id: 'reports', icon: 'fileText', label: 'Reports', tint: 'indigo' },
-    { id: 'examiner', icon: 'cpu', label: '120+ Sensors', tint: 'amber' },
-    { id: 'setup', icon: 'layers', label: 'Studio & Pins', tint: 'emerald' }
+    { id: 'setup', icon: 'cpu', label: 'Boards & Studio', tint: 'emerald' },
+    { id: 'help', icon: 'fileText', label: 'Help & Tips', tint: 'amber' }
   ];
 
   return `

@@ -11,6 +11,7 @@
 
 import { PREMISE_MODELS, getTimeSlot } from '../data/premiseModels.js';
 import { getBoardProfile } from '../data/boardProfiles.js';
+import { QUICK_TIPS } from './helpView.js';
 import { captureHudSnapshot } from '../services/snapshotCanvas.js';
 import { onlineTelemetry } from '../services/onlineTelemetry.js';
 import { iconSvg } from '../utils/icons.js';
@@ -275,6 +276,12 @@ export function renderMonitorView(state, activeSceneId = null) {
           <label><input type="checkbox" ${state.cameraAi.timestamp ? 'checked' : ''} data-action="cam-ai-toggle" data-key="timestamp" /> HUD</label>
           <span style="margin-left:auto;color:var(--text-muted);">${activeBoard.family}</span>
         </div>
+
+        <!-- Non-Blocking GPS & Timestamp Strip Under Camera (Photos get tiny corner map stamp) -->
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:var(--text-secondary);">
+          <span class="mono">📍 ${state.siteGps?.place || 'Site'} (${Number(state.siteGps?.lat || 0).toFixed(4)}, ${Number(state.siteGps?.lng || 0).toFixed(4)})</span>
+          <button class="btn btn-sm" style="padding:3px 8px;font-size:10.5px;" data-action="go-view" data-view="sites">🌍 Map</button>
+        </div>
       </div>
     </section>
 
@@ -366,5 +373,17 @@ export function renderMonitorView(state, activeSceneId = null) {
         `).join('')}
       </div>
     </section>
+
+    ${!state.dismissedTip ? `
+      <section class="glass" style="padding:12px 16px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="font-size:12.5px;color:var(--text-secondary);">
+          <strong>💡 Quick Tip:</strong> ${QUICK_TIPS[Math.floor(Date.now() / 30000) % QUICK_TIPS.length]}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm" data-action="go-view" data-view="help">All Tips &amp; Help</button>
+          <button class="btn btn-icon btn-sm" data-action="dismiss-tip" title="Dismiss tip">✕</button>
+        </div>
+      </section>
+    ` : ''}
   `;
 }

@@ -26,6 +26,14 @@ class StateStore {
       facilityName: 'KyU Telemetry Lab 4',
       activeView: 'monitor',
       activeBoardId: 'arduino_uno',
+      activeSiteId: 'site_kyu',
+      siteGps: { lat: 0.3476, lng: 32.6285, place: 'Kyambogo, Kampala' },
+      sites: [
+        { id: 'site_kyu', name: 'KyU Telemetry Lab 4', premiseModel: 'home', boardId: 'arduino_uno', lat: 0.3476, lng: 32.6285, place: 'Kyambogo, Kampala', notes: 'Main smart premise & Arduino 12-in-1 testbench' },
+        { id: 'site_agri', name: 'Entebbe Smart Farm', premiseModel: 'greenhouse', boardId: 'esp32', lat: 0.0512, lng: 32.4637, place: 'Entebbe, Uganda', notes: 'Hydroponics & drip irrigation telemetry' },
+        { id: 'site_mine', name: 'Kilembe Mine Shaft 2', premiseModel: 'mining', boardId: 'stm32', lat: 0.2073, lng: 30.0067, place: 'Kasese, Uganda', notes: 'Ventilation, methane & dewatering monitoring' }
+      ],
+      dismissedTip: false,
       premiseModel: 'home',
       theme: 'dark-neon',
       autoMatchTheme: true,
@@ -180,6 +188,10 @@ class StateStore {
       const saved = JSON.parse(raw);
       if (saved.facilityName) this.state.facilityName = saved.facilityName;
       if (saved.activeBoardId) this.state.activeBoardId = saved.activeBoardId;
+      if (saved.activeSiteId) this.state.activeSiteId = saved.activeSiteId;
+      if (saved.siteGps) this.state.siteGps = saved.siteGps;
+      if (Array.isArray(saved.sites) && saved.sites.length) this.state.sites = saved.sites;
+      if (typeof saved.dismissedTip === 'boolean') this.state.dismissedTip = saved.dismissedTip;
       if (saved.premiseModel && PREMISE_MODELS[saved.premiseModel]) this.state.premiseModel = saved.premiseModel;
       if (saved.theme) this.state.theme = saved.theme;
       if (typeof saved.autoMatchTheme === 'boolean') this.state.autoMatchTheme = saved.autoMatchTheme;
@@ -200,6 +212,10 @@ class StateStore {
       const toPersist = {
         facilityName: this.state.facilityName,
         activeBoardId: this.state.activeBoardId,
+        activeSiteId: this.state.activeSiteId,
+        siteGps: this.state.siteGps,
+        sites: this.state.sites,
+        dismissedTip: this.state.dismissedTip,
         premiseModel: this.state.premiseModel,
         theme: this.state.theme,
         autoMatchTheme: this.state.autoMatchTheme,

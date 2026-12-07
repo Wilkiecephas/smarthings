@@ -42,6 +42,44 @@ class LiveVisionOverlay {
       const ctx = c.getContext('2d');
       ctx.drawImage(img, 0, 0, c.width, c.height);
       if (overlay) ctx.drawImage(overlay, 0, 0, c.width, c.height);
+
+      // Stamp tiny non-blocking GPS Map + Coordinates watermark in bottom-left corner (<6% of frame)
+      const gps = store.state.siteGps || { lat: 0.3476, lng: 32.6285, place: 'GPS Site' };
+      const pad = 10;
+      const mapW = Math.min(84, Math.round(c.width * 0.14));
+      const mapH = Math.min(58, Math.round(c.height * 0.16));
+      const mx = pad;
+      const my = c.height - mapH - pad;
+
+      // Translucent GPS Map tile box
+      ctx.fillStyle = 'rgba(8, 22, 42, 0.78)';
+      ctx.fillRect(mx, my, mapW, mapH);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mx, my, mapW, mapH);
+      // Mini street/lat-lng grid inside corner map
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      for (let gx = mx + 14; gx < mx + mapW; gx += 14) { ctx.beginPath(); ctx.moveTo(gx, my); ctx.lineTo(gx, my + mapH); ctx.stroke(); }
+      for (let gy = my + 14; gy < my + mapH; gy += 14) { ctx.beginPath(); ctx.moveTo(mx, gy); ctx.lineTo(mx + mapW, gy); ctx.stroke(); }
+      // Red GPS pin dot
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath(); ctx.arc(mx + mapW / 2, my + mapH / 2, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+
+      // Compact GPS + Timestamp text pill right next to tiny corner map
+      const tx = mx + mapW + 6;
+      const textW = Math.min(230, c.width - tx - pad);
+      ctx.fillStyle = 'rgba(8, 22, 42, 0.72)';
+      ctx.fillRect(tx, my, textW, mapH);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(`${store.state.facilityName} · ${gps.place || 'Site'}`, tx + 6, my + 15);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '10px monospace';
+      ctx.fillText(`GPS ${Number(gps.lat).toFixed(4)}, ${Number(gps.lng).toFixed(4)}`, tx + 6, my + 31);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(`${new Date().toLocaleString()}`, tx + 6, my + 47);
+
       const src = c.toDataURL('image/jpeg', 0.88);
       const snap = { id: `snap_${Date.now().toString(36)}`, label, ts: new Date().toLocaleString(), src };
       store.state.gallery.unshift(snap);
