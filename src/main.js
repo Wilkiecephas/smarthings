@@ -16,7 +16,7 @@ import { renderSensorsView } from './views/sensorsView.js';
 import { renderControlsView } from './views/controlsView.js';
 import { renderCloudView } from './views/cloudView.js';
 import { renderAiExpertView } from './views/aiExpertView.js';
-import { renderSitesView, startEarthGlobeAnimation } from './views/sitesView.js';
+import { renderSitesView, mountRealEarthOrb, flyEarthToSite } from './views/sitesView.js';
 import { renderHelpView } from './views/helpView.js';
 import { renderGalleryView, renderAlarmsView, renderReportsView } from './views/operationsViews.js';
 import { renderExaminerView, renderSetupView, EXAMINER_SAMPLES } from './views/hardwareViews.js';
@@ -109,6 +109,18 @@ function checkAutoTimeScene(force = false) {
     store.state.lastAutoTimeSlot = `${store.state.premiseModel}:${slot.id}`;
     applySceneById(targetSceneId, 'Auto-Time', !force);
   }
+}
+
+function triggerSiteZoom(siteId) {
+  const site = store.state.sites.find((s) => s.id === siteId);
+  if (!site) return;
+  ui.flyingSiteName = site.name;
+  showToast(`Zooming Earth to ${site.name}...`, '🌍');
+  flyEarthToSite(site, () => {
+    ui.flyingSiteName = '';
+    ui.zoomedSiteId = site.id;
+    render('sites');
+  });
 }
 
 function renderActiveView(state) {
@@ -333,10 +345,9 @@ function render(reason = 'full') {
     if (placeholder) placeholder.replaceWith(existingCamFrame);
   }
 
-  // Start spinning 3D-style Round Earth whenever on My Sites without zoomed Google Map
+  // Mount real 3D Satellite Earth Orb (Globe.gl) whenever on My Sites without zoomed map
   if (state.activeView === 'sites' && !ui.zoomedSiteId) {
-    const activeSite = state.sites.find((s) => s.id === state.activeSiteId) || null;
-    startEarthGlobeAnimation(state.sites, activeSite);
+    mountRealEarthOrb(state.sites, (clickedSiteId) => triggerSiteZoom(clickedSiteId));
   }
 
   // Render Modal / Bubble Drawer / Mobile Sheet Root ONLY when needed
@@ -776,10 +787,11 @@ document.addEventListener('click', async (ev) => {
     store.save();
     render('tip');
   } else if (action === 'site-zoom') {
-    ui.zoomedSiteId = btn.getAttribute('data-id');
-    render('sites');
+    ev.stopPropagation();
+    triggerSiteZoom(btn.getAttribute('data-id'));
   } else if (action === 'site-back-globe') {
     ui.zoomedSiteId = null;
+    ui.flyingSiteName = '';
     render('sites');
   } else if (action === 'site-launch-monitor') {
     ev.stopPropagation();
