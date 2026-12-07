@@ -10,6 +10,7 @@
  */
 
 import { PREMISE_MODELS, getTimeSlot } from '../data/premiseModels.js';
+import { getBoardProfile } from '../data/boardProfiles.js';
 import { captureHudSnapshot } from '../services/snapshotCanvas.js';
 import { onlineTelemetry } from '../services/onlineTelemetry.js';
 import { iconSvg } from '../utils/icons.js';
@@ -101,6 +102,8 @@ export function renderMonitorView(state, activeSceneId = null) {
   const nightGuard = state.actuators.find((a) => a.id === 'nightGuard')?.state;
   const sirenOn = state.actuators.find((a) => a.id === 'alarmSiren')?.state;
   const onlineActive = state.connection.onlineRelayActive || state.connection.mqttConnected;
+  const activeBoard = getBoardProfile(state.activeBoardId);
+  const dynamicList = Object.values(state.dynamicChannels || {});
   const espLinked = state.connection.espCamConnected;
   const streamActive = state.connection.espCamStreamActive;
   const activeMode = !acOn ? 'off' : (state.acMode || 'cool');
@@ -201,11 +204,11 @@ export function renderMonitorView(state, activeSceneId = null) {
               <div class="vital-mini-val">${sirenOn ? 'ALERT' : nightGuard ? 'Armed' : 'Off'}</div>
             </div>
           </button>
-          <button class="vital-mini" data-action="go-view" data-view="cloud">
+          <button class="vital-mini" data-action="go-view" data-view="setup">
             <span class="icon-badge ${espLinked || t.sparkOnline || onlineActive ? 'emerald' : 'violet'}" style="width:26px;height:26px;">${iconSvg('cpu', 13)}</span>
             <div>
-              <div class="vital-mini-lbl">ESP/Cloud</div>
-              <div class="vital-mini-val">${t.sparkOnline ? 'Spark' : espLinked ? 'ESP' : onlineActive ? 'Cloud' : 'Link'}</div>
+              <div class="vital-mini-lbl">Active Board</div>
+              <div class="vital-mini-val">${activeBoard.family}</div>
             </div>
           </button>
         </div>
@@ -244,15 +247,15 @@ export function renderMonitorView(state, activeSceneId = null) {
         </div>
       </div>
 
-      <!-- ESP32-CAM Live + AI Vision Overlay (Motion Boxes + COCO-SSD + Timestamp HUD) -->
+      <!-- Live Vision & Camera (Works with ANY IP/MJPEG/Cloud Camera) -->
       <div class="glass glass-card bento-camera" style="display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px;">
         <div class="section-head" style="margin-bottom:8px;">
           <h3 class="section-title">
-            ${iconSvg('camera', 17)} ESP32-CAM AI
+            ${iconSvg('camera', 17)} Live Vision
             <span id="camAiDetBadge" class="chip chip-ok" style="font-size:10px;padding:2px 7px;">0 det</span>
           </h3>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
-            <button class="btn btn-sm ${streamActive ? 'btn-ok' : ''}" data-action="espcam-toggle-stream" title="Start live ESP32-CAM MJPEG + Spark telemetry">
+            <button class="btn btn-sm ${streamActive ? 'btn-ok' : ''}" data-action="espcam-toggle-stream" title="Start live camera feed">
               ${streamActive ? '● Live' : 'Live'}
             </button>
             <button class="btn btn-sm ${state.connection.espCamFlashOn ? 'btn-warn' : ''}" data-action="espcam-toggle-flash">Flash</button>
@@ -261,7 +264,7 @@ export function renderMonitorView(state, activeSceneId = null) {
         </div>
 
         <div class="cam-frame">
-          <img id="camLiveImg" crossorigin="anonymous" src="${liveCamSrc}" alt="Live ESP32-CAM Feed" onerror="this.onerror=null;this.src='${hudFallbackSrc}';" />
+          <img id="camLiveImg" crossorigin="anonymous" src="${liveCamSrc}" alt="Live Vision Camera Feed" onerror="this.onerror=null;this.src='${hudFallbackSrc}';" />
           <canvas id="camAiCanvas" width="320" height="180"></canvas>
         </div>
 
@@ -270,58 +273,41 @@ export function renderMonitorView(state, activeSceneId = null) {
           <label><input type="checkbox" ${state.cameraAi.neuralObj ? 'checked' : ''} data-action="cam-ai-toggle" data-key="neuralObj" /> Neural AI</label>
           <label><input type="checkbox" ${state.cameraAi.autoSnap ? 'checked' : ''} data-action="cam-ai-toggle" data-key="autoSnap" /> Auto-Snap</label>
           <label><input type="checkbox" ${state.cameraAi.timestamp ? 'checked' : ''} data-action="cam-ai-toggle" data-key="timestamp" /> HUD</label>
-          <span style="margin-left:auto;color:${t.sparkOnline ? 'var(--ok)' : 'var(--text-muted)'};">Spark: <strong>${t.sparkOnline ? 'LIVE' : 'Standby'}</strong></span>
+          <span style="margin-left:auto;color:var(--text-muted);">${activeBoard.family}</span>
         </div>
       </div>
     </section>
 
-    <!-- 3. LIVE HARDWARE SENSORS BAR (Distance <20cm Alarm, PIR, LDR Light, Radar, Door Reed) -->
+    <!-- 3. DYNAMIC LIVE SENSORS INTERFACE (Auto-Built for ANY Connected Board!) -->
     <section>
       <div class="section-head" style="margin-bottom:10px;">
-        <h2 class="section-title">${iconSvg('sensors', 17)} Live Hardware Sensors</h2>
+        <h2 class="section-title">${iconSvg('sensors', 17)} Live Board Sensors (${activeBoard.name})</h2>
         <span style="font-size:12px;color:var(--text-muted);">Source: <strong class="mono">${t.lastSource}</strong></span>
       </div>
-      <div class="grid-4" style="grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));">
-        <!-- Ultrasonic Distance with <20cm Proximity Alarm -->
-        <div class="glass" style="padding:14px 16px;border-radius:18px;border-color:${t.distance > 0 && t.distance < 20 ? 'var(--danger)' : 'var(--glass-border)'};background:${t.distance > 0 && t.distance < 20 ? 'var(--danger-soft)' : 'var(--glass-bg)'};">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Distance (HC-SR04)</span>
-            <span class="chip ${t.distance > 0 && t.distance < 20 ? 'chip-danger' : 'chip-ok'}">${t.distance > 0 && t.distance < 20 ? '<20cm ALARM' : 'SAFE'}</span>
-          </div>
-          <div class="mono" style="font-size:24px;font-weight:800;margin-top:6px;">${t.distance > 0 ? t.distance.toFixed(1) : '--'} <span style="font-size:12px;font-weight:600;">cm</span></div>
-          <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">Breach threshold: &lt; 20 cm</div>
+      ${dynamicList.length > 0 ? `
+        <div class="grid-4" style="grid-template-columns:repeat(auto-fit, minmax(165px, 1fr));">
+          ${dynamicList.map((ch) => `
+            <div class="glass" style="padding:14px 16px;border-radius:18px;border-color:${ch.alert ? 'var(--danger)' : 'var(--glass-border)'};background:${ch.alert ? 'var(--danger-soft)' : 'var(--glass-bg)'};">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">${ch.label}</span>
+                <span class="chip ${ch.alert ? 'chip-danger' : 'chip-ok'}">${ch.alert ? 'ALERT' : 'LIVE'}</span>
+              </div>
+              <div class="mono" style="font-size:23px;font-weight:800;margin-top:6px;">${ch.value} <span style="font-size:12px;font-weight:600;">${ch.unit}</span></div>
+            </div>
+          `).join('')}
         </div>
-
-        <!-- PIR Motion Sensor -->
-        <div class="glass" style="padding:14px 16px;border-radius:18px;border-color:${t.pir ? 'var(--danger)' : 'var(--glass-border)'};">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">PIR Motion</span>
-            <span class="chip ${t.pir ? 'chip-danger' : 'chip-ok'}">${t.pir ? 'MOTION' : 'CLEAR'}</span>
+      ` : `
+        <div class="glass" style="padding:16px 18px;border-radius:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <strong>Awaiting live packets from ${activeBoard.name}</strong>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Connect your board in <strong>Boards &amp; Studio</strong> (or ask <strong>AI Expert</strong> to generate code &amp; custom sensor cards for any board).</div>
           </div>
-          <div class="mono" style="font-size:22px;font-weight:800;margin-top:6px;color:${t.pir ? 'var(--danger)' : 'var(--text-primary)'};">${t.pir ? 'DETECTED' : 'CLEAR'}</div>
-          <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">HC-SR501 IR · Pin D3</div>
-        </div>
-
-        <!-- LDR Ambient Light Sensor -->
-        <div class="glass" style="padding:14px 16px;border-radius:18px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">LDR Light</span>
-            <span class="chip">${t.lightPct > 0 ? 'AUTO DIM' : 'AMBIENT'}</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary btn-sm" data-action="go-view" data-view="setup">Select &amp; Connect Board</button>
+            <button class="btn btn-sm" data-action="go-view" data-view="ai">Ask AI Expert</button>
           </div>
-          <div class="mono" style="font-size:24px;font-weight:800;margin-top:6px;">${t.lightPct > 0 ? `${t.lightPct}%` : (t.lightLux > 0 ? `${t.lightLux} lx` : '--')}</div>
-          <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">Pin A7 · Light Dimmer A4</div>
         </div>
-
-        <!-- Microwave Radar & Door Reed -->
-        <div class="glass" style="padding:14px 16px;border-radius:18px;border-color:${t.radar || t.door ? 'var(--warn)' : 'var(--glass-border)'};">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Radar &amp; Door</span>
-            <span class="chip ${t.radar || t.door ? 'chip-warn' : 'chip-ok'}">${t.radar ? 'RADAR' : t.door ? 'OPEN' : 'SECURE'}</span>
-          </div>
-          <div class="mono" style="font-size:20px;font-weight:800;margin-top:6px;">${t.radar ? 'ACTIVE' : 'QUIET'} · ${t.door ? 'OPEN' : 'SHUT'}</div>
-          <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">RCWL-0516 A2 · Reed D5</div>
-        </div>
-      </div>
+      `}
     </section>
 
     <!-- 4. SPATIAL ROOMS BENTO (Tap any room for Bubble-Card Popup Drawer!) -->

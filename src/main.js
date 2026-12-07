@@ -723,8 +723,14 @@ document.addEventListener('click', async (ev) => {
   } else if (action === 'ai-save-key') {
     const inp = document.getElementById('geminiKeyInput');
     aiExpert.setGeminiKey(inp ? inp.value : '');
-    showToast(aiExpert.geminiApiKey ? 'Gemini AI API Key saved — Live LLM active!' : 'API Key cleared — Local Rule Engine active', '🧠');
+    showToast(aiExpert.geminiApiKey ? `Saved API key for ${aiExpert.llmModel}!` : 'API Key cleared', '🧠');
     render('ai');
+  } else if (action === 'ai-attach-docs') {
+    const doc = window.prompt('Paste board datasheet, pinout, or service API documentation for AI Expert:', aiExpert.attachedDocs || '');
+    if (doc !== null) {
+      aiExpert.setAttachedDocs(doc);
+      showToast(doc.trim() ? 'Documentation attached to AI Expert!' : 'Documentation cleared', '📎');
+    }
   } else if (action === 'ai-patch-sketch') {
     const ta = document.getElementById('sketchPatcherInput');
     ui.patcherInput = ta ? ta.value : (ui.patcherInput || '');
@@ -819,6 +825,15 @@ document.addEventListener('change', (ev) => {
       store.state.cameraAi[key] = el.checked;
       showToast(`Camera AI ${key}: ${el.checked ? 'ON' : 'OFF'}`, '👁️');
     }
+  } else if (action === 'select-active-board') {
+    store.state.activeBoardId = el.value;
+    store.save();
+    store.addDailyTask('human', `Selected active board profile: ${el.value}`);
+    showToast(`Active board switched to ${el.options[el.selectedIndex]?.text || el.value}`, '🔌');
+    render('setup');
+  } else if (action === 'ai-select-model') {
+    aiExpert.setLlmModel(el.value);
+    showToast(`AI Model: ${el.value}`, '🧠');
   } else if (action === 'ai-toggle-rule') {
     const key = el.getAttribute('data-key');
     if (aiExpert.config.rules[key]) {

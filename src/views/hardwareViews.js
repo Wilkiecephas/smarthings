@@ -5,6 +5,7 @@
 import { SENSOR_CATEGORIES, SENSOR_TEMPLATES, serialOutputExaminer } from '../data/sensorCatalog.js';
 import { PREMISE_MODELS } from '../data/premiseModels.js';
 import { BOARD_PINOUTS } from '../data/boardPinouts.js';
+import { BOARD_PROFILES, getBoardProfile } from '../data/boardProfiles.js';
 import { universalMapper } from '../services/universalMapper.js';
 import { iconSvg } from '../utils/icons.js';
 
@@ -158,53 +159,57 @@ export function renderSetupView(state, selectedBoard = 'esp32cam', ui = {}) {
   const predicted = universalMapper.predictedSensors || [];
   const activeMapEntries = Object.entries(universalMapper.activeMap || {});
 
+  const activeBoard = getBoardProfile(state.activeBoardId);
+
   return `
-    <!-- 1. CONNECTING BOARDS, USB AUTO-MAPPER & ESP32-CAM LINK (All Physical Board Controls in ONE Place!) -->
+    <!-- 1. UNIVERSAL BOARD SELECTOR, ONLINE FLASHERS & LIVE AUTO-MAPPER -->
     <section class="glass glass-card">
       <div class="section-head">
         <div>
-          <h2 class="section-title">🔌 Connect &amp; Flash Boards (Arduino · Spark · ESP32-CAM · STM32)</h2>
-          <p class="section-sub">All physical board connections, USB Auto-Mapping, ESP32-CAM Wi-Fi Link &amp; Firmware Flashing live here</p>
+          <h2 class="section-title">🔌 Board Manager &amp; Universal Auto-Mapper</h2>
+          <p class="section-sub">Pick ANY board (or choose Custom/Unmapped for AI-guided setup) — use browser online flashers or local USB</p>
         </div>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button class="btn btn-primary btn-sm" data-action="do-connect-serial-auto">🔌 Auto-Detect USB Board</button>
-          <button class="btn btn-sm" data-action="ai-scan-ports">🔍 Scan COM Ports</button>
-          <button class="btn btn-sm" data-action="ai-flash-board" data-board="uno_12in1">⚡ Flash Uno 12-in-1</button>
-          <button class="btn btn-sm" data-action="ai-flash-board" data-board="esp32cam">📷 Flash ESP32-CAM</button>
-        </div>
+        <select class="glass-select" data-action="select-active-board" title="Select Active Microcontroller">
+          ${BOARD_PROFILES.map((bp) => `
+            <option value="${bp.id}" ${state.activeBoardId === bp.id ? 'selected' : ''}>${bp.name}</option>
+          `).join('')}
+        </select>
       </div>
 
       <div class="grid-2">
-        <!-- ESP32-CAM + Spark Core Local Wi-Fi Link -->
+        <!-- Active Board Controls & Online Flasher -->
         <div style="padding:14px 16px;border-radius:16px;background:var(--glass-bg-soft);border:1px solid var(--glass-border);display:flex;flex-direction:column;gap:9px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="font-size:13.5px;">📷 ESP32-CAM &amp; Spark Core Wi-Fi Link</strong>
-            <span class="chip ${conn.espCamConnected || t.sparkOnline ? 'chip-ok' : ''}">${t.sparkOnline ? 'SPARK + CAM LIVE' : conn.espCamConnected ? 'ESP32-CAM LIVE' : 'STANDBY'}</span>
+            <strong style="font-size:13.5px;">${activeBoard.name}</strong>
+            <span class="chip chip-ok">${activeBoard.family} · ${activeBoard.defaultBaud} baud</span>
           </div>
-          <input class="glass-input" value="${c.espCamUrl}" placeholder="http://192.168.4.1 or LAN IP" data-cloud-field="espCamUrl" />
+          <div style="font-size:12px;color:var(--text-secondary);">${activeBoard.notes}</div>
           <div style="display:flex;gap:7px;flex-wrap:wrap;">
-            <button class="btn btn-sm ${c.espCamAutoPoll ? 'btn-ok' : 'btn-primary'}" data-action="espcam-toggle-link">${c.espCamAutoPoll ? '● Linked (2.5s)' : 'Link ESP32-CAM'}</button>
-            <button class="btn btn-sm ${conn.espCamStreamActive ? 'btn-ok' : ''}" data-action="espcam-toggle-stream">${conn.espCamStreamActive ? '● MJPEG ON' : 'Start MJPEG'}</button>
-            <button class="btn btn-sm" data-action="espcam-ping-spark">Ping Spark</button>
+            <button class="btn btn-primary btn-sm" data-action="do-connect-serial-auto">🔌 Connect USB Serial</button>
+            ${activeBoard.onlineFlasherUrl ? `<a class="btn btn-sm" href="${activeBoard.onlineFlasherUrl}" target="_blank" rel="noopener">🌐 ${activeBoard.onlineFlasherName}</a>` : ''}
+            ${activeBoard.flashTarget ? `<button class="btn btn-sm" data-action="ai-flash-board" data-board="${activeBoard.flashTarget}">⚡ Local Flash</button>` : ''}
+            <button class="btn btn-sm" data-action="ai-scan-ports">🔍 Scan COM</button>
           </div>
-          <div style="font-size:11px;color:var(--text-muted);">
-            New ESP32-CAM Wi-Fi setup: connect to open AP <span class="mono">PremiseHub-Setup</span> → <span class="mono">http://192.168.4.1/wifi</span>.
+          <!-- Optional IP Camera Stream URL -->
+          <div style="display:flex;gap:7px;align-items:center;margin-top:4px;">
+            <input class="glass-input" style="flex:1;font-size:12px;padding:6px 10px;" value="${c.espCamUrl}" placeholder="Optional IP Camera URL (e.g. http://192.168.4.1)" data-cloud-field="espCamUrl" />
+            <button class="btn btn-sm ${conn.espCamStreamActive ? 'btn-ok' : ''}" data-action="espcam-toggle-stream">${conn.espCamStreamActive ? '● Cam ON' : 'Link Cam'}</button>
           </div>
         </div>
 
         <!-- Live Auto-Mapper & Detected Ports -->
         <div style="padding:14px 16px;border-radius:16px;background:var(--glass-bg-soft);border:1px solid var(--glass-border);display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="font-size:13.5px;">🧭 Auto-Mapper (${universalMapper.lastDetectedBoard})</strong>
-            <button class="btn btn-sm btn-ok" data-action="ai-test-predict-sensors">🧪 Test &amp; Predict</button>
+            <strong style="font-size:13.5px;">🧭 Live Auto-Mapper (${universalMapper.lastDetectedBoard})</strong>
+            <button class="btn btn-sm btn-ok" data-action="go-view" data-view="ai">🤖 Ask AI Expert</button>
           </div>
           ${hostPorts.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px;">${hostPorts.map((p) => `<span class="chip chip-ok">${p.DeviceID}: ${p.Name}</span>`).join('')}</div>` : ''}
           <div style="display:flex;flex-wrap:wrap;gap:5px;">
             ${activeMapEntries.length
               ? activeMapEntries.map(([r, k]) => `<span class="chip">${r}→<strong>${k}</strong></span>`).join('')
-              : '<span style="font-size:11.5px;color:var(--text-muted);">Plug in Arduino Uno / Spark Core / STM32 and click "Auto-Detect USB Board" to map pins &amp; sensors.</span>'}
+              : '<span style="font-size:11.5px;color:var(--text-muted);">Connect any board via USB Serial or cloud to auto-map its sensors &amp; build Home UI cards.</span>'}
           </div>
-          ${predicted.length ? `<div style="font-size:11px;color:var(--text-secondary);">Predicted: ${predicted.slice(0, 5).map((s) => `${s.model} (${s.confidence}%)`).join(' · ')}</div>` : ''}
+          ${predicted.length ? `<div style="font-size:11px;color:var(--text-secondary);">127-DB Match: ${predicted.slice(0, 5).map((s) => `${s.model} (${s.confidence}%)`).join(' · ')}</div>` : ''}
           ${ui.flashStatus ? `<div class="terminal-box" style="max-height:95px;"><pre class="code-pre" style="white-space:pre-wrap;">${ui.flashStatus.replace(/</g, '&lt;')}</pre></div>` : ''}
         </div>
       </div>

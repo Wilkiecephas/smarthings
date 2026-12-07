@@ -9,6 +9,8 @@
 
 import { store } from './stateStore.js';
 import { onlineTelemetry } from './onlineTelemetry.js';
+import { BOARD_PROFILES, getBoardProfile } from '../data/boardProfiles.js';
+import { patchSketchWithTelemetry } from './sketchPatcher.js';
 
 const ANIMAL_CLASSES = new Set(['dog', 'cat', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe']);
 const VEHICLE_CLASSES = new Set(['car', 'motorcycle', 'bus', 'truck', 'bicycle']);
@@ -54,15 +56,18 @@ class AiExpertEngine {
       error: ''
     };
     this.geminiApiKey = (() => { try { return localStorage.getItem('sanctuary_gemini_key') || ''; } catch { return ''; } })();
+    this.llmModel = (() => { try { return localStorage.getItem('sanctuary_llm_model') || 'gemini-2.0-flash'; } catch { return 'gemini-2.0-flash'; } })();
+    this.attachedDocs = '';
     this.visionTimer = null;
     this.watchdogTimer = null;
-    this.detections = []; // [{ category, label, score, ts, bbox }]
-    this.diagnostics = []; // [{ component, status: 'OK'|'WARN'|'FAULT', detail, fixCmd }]
-    this.decisions = [
-      { ts: new Date().toLocaleTimeString(), kind: 'INIT', text: 'AI Expert Watchdog ready. Add a Gemini API key for live LLM reasoning, or use Vision AI & Sketch Patcher.' }
-    ];
+    this.detections = [];
+    this.diagnostics = [];
+    this.decisions = [];
     this.chatLog = [
-      { role: 'ai', text: 'Ready! Enter a Google Gemini API key above for real live LLM troubleshooting & code generation, or use the quick diagnostic buttons for instant local hardware audits.' }
+      {
+        role: 'ai',
+        text: 'Hello! I am your Agentic Sanctuary AI Expert (supports free Google Gemini 2.0 Flash & Gemma 3). Tell me what board you are using (mapped or unmapped), paste any datasheet/docs, or ask me to configure ThingSpeak, Telegram, MQTT, generate/patch firmware, build new sensor UI cards, or run diagnostics.'
+      }
     ];
     this.startWatchdog();
   }
@@ -70,12 +75,28 @@ class AiExpertEngine {
   setGeminiKey(key) {
     this.geminiApiKey = String(key || '').trim();
     try { localStorage.setItem('sanctuary_gemini_key', this.geminiApiKey); } catch { /* noop */ }
+    store.addDailyTask('human', this.geminiApiKey ? `Configured ${this.llmModel} API key for Agentic AI.` : 'Cleared AI API key.');
+    store.emit('ai');
+  }
+
+  setLlmModel(modelId) {
+    this.llmModel = String(modelId || 'gemini-2.0-flash');
+    try { localStorage.setItem('sanctuary_llm_model', this.llmModel); } catch { /* noop */ }
+    store.emit('ai');
+  }
+
+  setAttachedDocs(text) {
+    this.attachedDocs = String(text || '').trim();
+    if (this.attachedDocs) {
+      store.addDailyTask('human', `Attached board/service documentation (${this.attachedDocs.length} chars) for AI Agent.`);
+    }
     store.emit('ai');
   }
 
   logDecision(kind, text) {
     this.decisions.unshift({ ts: new Date().toLocaleTimeString(), kind, text });
     if (this.decisions.length > 40) this.decisions.pop();
+    store.addDailyTask('autonomous', `[${kind}] ${text}`);
     store.addAuditLog(`AI ${kind}`, text);
   }
 
@@ -363,32 +384,95 @@ class AiExpertEngine {
   /* =========================================================================
    * 3. INTERACTIVE AI EXPERT DIAGNOSTIC ASSISTANT
    * ========================================================================= */
+  async executeAgentAction(actionObj) {
+    if (!actionObj || !actionObj.action) return '';
+    const a = actionObj.action;
+    if (a === 'select_board' && actionObj.boardId) {
+      store.state.activeBoardId = actionObj.boardId;
+      store.save();
+      const b = getBoardProfile(actionObj.boardId);
+      store.addDailyTask('human', `AI Agent switched active board to ${b.name}.`);
+      return `Switched active board to **${b.name}** (${b.onlineFlasherName}).`;
+    }
+    if (a === 'build_ui' && Array.isArray(actionObj.sensors)) {
+      const patch = {};
+      actionObj.sensors.forEach((k) => { patch[k] = 0; });
+      store.updateTelemetry(patch, 'AI Dynamic UI');
+      store.addDailyTask('human', `AI Agent generated dynamic Home UI cards for: ${actionObj.sensors.join(', ')}.`);
+      return `Created live Home sensor cards for: ${actionObj.sensors.join(', ')}.`;
+    }
+    if (a === 'pull_thingspeak') {
+      const r = await onlineTelemetry.fetchThingSpeak();
+      store.addDailyTask('autonomous', `Agent pulled ThingSpeak channel (${r.ok ? 'OK' : r.error}).`);
+      return r.ok ? 'Pulled & auto-mapped ThingSpeak telemetry.' : `ThingSpeak: ${r.error}`;
+    }
+    if (a === 'send_telegram' && actionObj.cmd) {
+      const r = await onlineTelemetry.sendTelegramControlCmd(actionObj.cmd);
+      store.addDailyTask('human', `Agent sent Telegram command "${actionObj.cmd}".`);
+      return r.ok ? `Sent Telegram command "${actionObj.cmd}".` : `Telegram: ${r.error}`;
+    }
+    if (a === 'control_actuator' && actionObj.id) {
+      store.setActuator(actionObj.id, Boolean(actionObj.state), 'AI Agent');
+      await onlineTelemetry.sendRemoteCommand(actionObj.id, Boolean(actionObj.state));
+      store.addDailyTask('autonomous', `Agent set ${actionObj.id} -> ${actionObj.state ? 'ON' : 'OFF'}.`);
+      return `Set ${actionObj.id} to ${actionObj.state ? 'ON' : 'OFF'}.`;
+    }
+    if (a === 'run_audit') {
+      this.runFullAudit(true);
+      return 'Ran full hardware/port audit & auto-heal sweep.';
+    }
+    return '';
+  }
+
   async askExpert(promptText) {
     const q = String(promptText || '').trim();
     if (!q) return;
     this.chatLog.push({ role: 'user', text: q });
+    store.addDailyTask('human', `Asked AI Expert: "${q.slice(0, 70)}"`);
     store.emit('ai');
 
     const s = store.state;
     const t = s.telemetry;
+    const activeBoard = getBoardProfile(s.activeBoardId);
 
-    // REAL LLM Path: Google Gemini API when key is configured
+    // 1. REAL LLM Path (Free Google Gemini 2.0 Flash / Gemma 3 via Google AI Studio key)
     if (this.geminiApiKey) {
-      this.chatLog.push({ role: 'ai', text: 'Thinking via Gemini AI...' });
+      this.chatLog.push({ role: 'ai', text: `Running ${this.llmModel}...` });
       store.emit('ai');
       try {
-        const ctx = `Facility: ${s.facilityName} (${s.premiseModel}). Live Telemetry: Temp=${t.temp}C, Hum=${t.hum}%, Dist=${t.distance}cm, PIR=${t.pir}, Gas=${t.gas}ppm, Voltage=${t.voltage}V, Power=${t.power}W, UPS=${t.battPct}%, Source=${t.lastSource}. Vision Backend=${this.visionMetrics.backend}, Frames=${this.visionMetrics.framesAnalyzed}.`;
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(this.geminiApiKey)}`, {
+        const systemPrompt = `You are the Agentic AI Expert inside Sanctuary OS (a universal multi-board IoT telemetry hub).
+Active Board: ${activeBoard.name} (${activeBoard.onlineFlasherName}).
+Available Boards: ${BOARD_PROFILES.map((b) => b.id).join(', ')}.
+Live Telemetry: Temp=${t.temp}C, Hum=${t.hum}%, Dist=${t.distance}cm, Gas=${t.gas}ppm, Voltage=${t.voltage}V, Power=${t.power}W, DynamicChannels=${Object.keys(s.dynamicChannels).join(',') || 'none'}.
+Vision AI: ${this.visionMetrics.backend} (${this.visionMetrics.lastInferenceMs}ms, ${this.visionMetrics.framesAnalyzed} frames).
+${this.attachedDocs ? `User-Provided Board/Service Documentation:\n${this.attachedDocs.slice(0, 3000)}\n` : ''}
+If the user mentions an unmapped/new board or service without docs, ask them to paste its pinout/documentation so you can generate exact firmware and UI.
+To execute an action in the app, include a JSON line formatted as:
+[[ACTION:{"action":"select_board","boardId":"esp32"}]] or [[ACTION:{"action":"build_ui","sensors":["dht11","lm35","ldr","rotary"]}]] or [[ACTION:{"action":"pull_thingspeak"}]] or [[ACTION:{"action":"send_telegram","cmd":"/photo"}]] or [[ACTION:{"action":"control_actuator","id":"exhaustFan","state":true}]] or [[ACTION:{"action":"run_audit"}]].
+Be concise, practical, and provide compiled-ready code + online flasher link when generating firmware.`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.llmModel)}:generateContent?key=${encodeURIComponent(this.geminiApiKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: `You are Sanctuary OS IoT Hardware & Telemetry Expert. Be concise and practical.\nLive System Context: ${ctx}\nUser: ${q}` }] }]
+            contents: [{ parts: [{ text: `${systemPrompt}\n\nUser: ${q}` }] }]
           })
         });
         const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        this.chatLog.pop(); // remove "Thinking..."
+        let text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        this.chatLog.pop();
         if (text) {
+          // Execute any [[ACTION:{...}]] tool calls emitted by Gemini/Gemma
+          const actionMatches = [...text.matchAll(/\[\[ACTION:(\{.*?\})\]\]/g)];
+          const execNotes = [];
+          for (const m of actionMatches) {
+            try {
+              const note = await this.executeAgentAction(JSON.parse(m[1]));
+              if (note) execNotes.push(`⚡ ${note}`);
+            } catch { /* ignore malformed action */ }
+          }
+          text = text.replace(/\[\[ACTION:\{.*?\}\]\]/g, '').trim();
+          if (execNotes.length) text += `\n\n${execNotes.join('\n')}`;
           this.chatLog.push({ role: 'ai', text });
           store.emit('ai');
           return;
@@ -396,34 +480,36 @@ class AiExpertEngine {
         throw new Error(data?.error?.message || `HTTP ${res.status}`);
       } catch (err) {
         this.chatLog.pop();
-        this.chatLog.push({ role: 'ai', text: `Gemini API error (${err.message}) — falling back to local diagnostics.` });
+        this.chatLog.push({ role: 'ai', text: `Model error (${err.message}) — running local agentic fallback.` });
       }
     }
 
+    // 2. Local Agentic Fallback (executes real tools + handles code patching & unmapped boards)
     const low = q.toLowerCase();
     let reply = '';
 
-    if (low.includes('audit') || low.includes('check') || low.includes('port') || low.includes('status')) {
-      const diag = this.runFullAudit(false);
-      const ok = diag.filter((d) => d.status === 'OK').length;
-      const issues = diag.filter((d) => d.status !== 'OK').map((d) => `${d.component}: ${d.detail}`).join(' | ');
-      reply = `[Local Audit] ${ok}/${diag.length} subsystems healthy. ${issues || 'All ports & sensors nominal!'}`;
-    } else if (low.includes('heal') || low.includes('fix')) {
-      this.runFullAudit(true);
-      reply = '[Local Auto-Heal] Executed safety sweep: verified gas/grid/climate interlocks, sent CMD,PING to Spark Core, and synced Cloud Relay.';
-    } else if (low.includes('esp') || low.includes('camera') || low.includes('wifi') || low.includes('spark')) {
-      reply = `[Local Diagnostics] ESP32-CAM: ${s.connection.espCamConnected ? 'CONNECTED' : 'NOT LINKED'} (${onlineTelemetry.getEspCamBaseUrl()}). Spark Core: ${t.sparkOnline ? 'ONLINE' : 'STANDBY'}. Go to Studio & Boards to flash or connect USB.`;
-    } else if (low.includes('energy') || low.includes('power') || low.includes('optimize')) {
-      s.acMode = 'eco';
-      s.targetTemp = 25.0;
-      store.setActuator('floodlights', false, 'AI Optimize');
-      reply = `[Local Optimizer] Set AC to Eco (25.0°C) & turned off floodlights. Current draw: ${Math.round(t.power)}W (${t.voltage.toFixed(1)}V).`;
+    if (q.includes('void setup') || q.includes('void loop') || q.includes('#define')) {
+      const res = patchSketchWithTelemetry(q);
+      const sensorKeys = res.analysis.pins.map((p) => p.symbol.toLowerCase().replace(/^pin_/, ''));
+      if (sensorKeys.length) await this.executeAgentAction({ action: 'build_ui', sensors: sensorKeys });
+      reply = `Detected **${res.analysis.board}** with ${res.analysis.pins.length} pins (${res.analysis.pins.map((p) => `${p.pin}:${p.guess}`).join(', ')}).\nI injected the Sanctuary OS JSON Telemetry Engine and created matching Home sensor cards!\n\n\`\`\`cpp\n${res.patchedCode}\n\`\`\``;
+    } else if (low.includes('thingspeak')) {
+      reply = await this.executeAgentAction({ action: 'pull_thingspeak' });
+    } else if (low.includes('telegram') || low.includes('/photo')) {
+      reply = await this.executeAgentAction({ action: 'send_telegram', cmd: low.includes('status') ? '/status' : '/photo' });
+    } else if (low.includes('audit') || low.includes('heal') || low.includes('check')) {
+      reply = await this.executeAgentAction({ action: 'run_audit' });
+    } else if (low.includes('unmapped') || low.includes('new board') || low.includes('custom') || low.includes('esp') || low.includes('stm32') || low.includes('pico') || low.includes('uno')) {
+      const target = low.includes('esp32') ? 'esp32' : low.includes('stm32') ? 'stm32' : low.includes('pico') ? 'rp2040' : low.includes('uno') ? 'arduino_uno' : 'custom';
+      const note = await this.executeAgentAction({ action: 'select_board', boardId: target });
+      const b = getBoardProfile(target);
+      reply = `${note}\nOnline Flasher: **${b.onlineFlasherName}** ${b.onlineFlasherUrl ? `(${b.onlineFlasherUrl})` : ''}.\nPaste your board's pinout/documentation or existing .ino sketch right here (or click "Attach Docs") and I will generate the telemetry firmware and build the live sensor interface automatically!`;
     } else {
-      reply = `[Local Rule Engine] Live: ${t.temp.toFixed(1)}°C, Dist ${t.distance.toFixed(1)}cm, Air ${Math.round(t.gas)}ppm, Grid ${t.voltage.toFixed(1)}V. Add a Google Gemini API Key above for full conversational AI & custom code generation.`;
+      reply = `Active Board: **${activeBoard.name}** | Vision: ${this.visionMetrics.backend} (${this.visionMetrics.lastInferenceMs}ms).\nAdd a free Google AI Studio key (Gemini 2.0 Flash or Gemma 3) above for full autonomous code generation & service orchestration, or paste any .ino sketch / board docs here to auto-map & build its UI!`;
     }
 
     this.chatLog.push({ role: 'ai', text: reply });
-    if (this.chatLog.length > 24) this.chatLog.splice(0, 2);
+    if (this.chatLog.length > 30) this.chatLog.splice(0, 2);
     store.emit('ai');
   }
 }

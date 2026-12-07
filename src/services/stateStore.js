@@ -25,6 +25,7 @@ class StateStore {
     return {
       facilityName: 'KyU Telemetry Lab 4',
       activeView: 'monitor',
+      activeBoardId: 'arduino_uno',
       premiseModel: 'home',
       theme: 'dark-neon',
       autoMatchTheme: true,
@@ -33,6 +34,13 @@ class StateStore {
       lastAutoTimeSlot: null,
       simulatorEnabled: false, // Real hardware first! User can opt into Demo Sim anytime.
       selectedZoneId: 'living',
+      dynamicChannels: {}, // Auto-built from live board packets: { key: { label, value, unit, status, updatedAt } }
+      dailyTasks: {
+        autonomous: [
+          { ts: new Date().toLocaleTimeString(), text: 'Initialized time-based scene scheduler & hardware watchdog.' }
+        ],
+        human: []
+      },
       cameraAi: {
         timestamp: true,
         motionBoxes: true,
@@ -171,6 +179,7 @@ class StateStore {
       if (!raw) return;
       const saved = JSON.parse(raw);
       if (saved.facilityName) this.state.facilityName = saved.facilityName;
+      if (saved.activeBoardId) this.state.activeBoardId = saved.activeBoardId;
       if (saved.premiseModel && PREMISE_MODELS[saved.premiseModel]) this.state.premiseModel = saved.premiseModel;
       if (saved.theme) this.state.theme = saved.theme;
       if (typeof saved.autoMatchTheme === 'boolean') this.state.autoMatchTheme = saved.autoMatchTheme;
@@ -190,6 +199,7 @@ class StateStore {
     try {
       const toPersist = {
         facilityName: this.state.facilityName,
+        activeBoardId: this.state.activeBoardId,
         premiseModel: this.state.premiseModel,
         theme: this.state.theme,
         autoMatchTheme: this.state.autoMatchTheme,
@@ -259,6 +269,12 @@ class StateStore {
     this.state.activeView = viewId;
     window.location.hash = viewId;
     this.emit('view');
+  }
+
+  addDailyTask(mode, text) {
+    const bucket = mode === 'human' ? this.state.dailyTasks.human : this.state.dailyTasks.autonomous;
+    bucket.unshift({ ts: new Date().toLocaleTimeString(), text });
+    if (bucket.length > 40) bucket.pop();
   }
 
   addAuditLog(tag, msg) {
@@ -356,6 +372,40 @@ class StateStore {
     pushHist('hum', t.hum);
     pushHist('gas', t.gas);
     pushHist('voltage', t.voltage);
+
+    // Populate dynamic sensor channels so Home automatically builds UI for ANY board's sensors!
+    const META = {
+      temp: { label: 'Temperature', unit: '°C' },
+      lm35: { label: 'LM35 Temp', unit: '°C' },
+      hum: { label: 'Humidity', unit: '% RH' },
+      distance: { label: 'Distance', unit: 'cm', warn: (v) => v > 0 && v < 20 },
+      dist: { label: 'Distance', unit: 'cm', warn: (v) => v > 0 && v < 20 },
+      pir: { label: 'PIR Motion', unit: '', bool: true },
+      ir: { label: 'IR Sensor', unit: '', bool: true },
+      radar: { label: 'Radar', unit: '', bool: true },
+      door: { label: 'Door Reed', unit: '', bool: true },
+      ldr: { label: 'LDR Light', unit: 'ADC' },
+      lightLux: { label: 'Light Level', unit: 'lx' },
+      lightPct: { label: 'Light / Dim', unit: '%' },
+      rotary: { label: 'Rotary Knob', unit: '%' },
+      gas: { label: 'Gas / Air', unit: 'ppm', warn: (v) => v > 350 },
+      voltage: { label: 'Grid Voltage', unit: 'V', warn: (v) => v > 252 },
+      current: { label: 'Current', unit: 'A' },
+      battPct: { label: 'Battery / UPS', unit: '%' }
+    };
+    Object.entries(patch || {}).forEach(([k, v]) => {
+      if (typeof v !== 'number' || Number.isNaN(v)) return;
+      if (['pkts', 'fan', 'muted'].includes(k)) return;
+      const m = META[k] || { label: k.replace(/_/g, ' ').toUpperCase(), unit: '' };
+      this.state.dynamicChannels[k] = {
+        key: k,
+        label: m.label,
+        value: m.bool ? (v ? 'ACTIVE' : 'CLEAR') : (Number.isInteger(v) ? String(v) : v.toFixed(1)),
+        unit: m.bool ? '' : m.unit,
+        alert: m.bool ? Boolean(v) : (m.warn ? m.warn(v) : false),
+        updatedAt: Date.now()
+      };
+    });
 
     this.evaluateRules();
     this.emit('telemetry');
