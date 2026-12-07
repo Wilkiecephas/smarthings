@@ -35,8 +35,10 @@ export async function mountRealEarthOrb(sites = [], onPinClick = null) {
 
   if (ready && window.Globe) {
     container.innerHTML = '';
-    const w = Math.max(300, container.clientWidth || 520);
-    const h = 360;
+    const rectW = Math.floor(container.getBoundingClientRect().width || container.clientWidth || 320);
+    const w = Math.max(260, Math.min(rectW, window.innerWidth - 44));
+    const h = w < 380 ? 290 : 360;
+    container.style.height = `${h}px`;
 
     const points = sites.map((s) => ({
       id: s.id,
@@ -78,9 +80,9 @@ export async function mountRealEarthOrb(sites = [], onPinClick = null) {
       controls.enableZoom = true;
     }
 
-    // Center initial camera over East Africa / first site
+    // Center initial camera over East Africa / first site with crisp zoom
     const first = points[0] || { lat: 0.3476, lng: 32.6285 };
-    globeInstance.pointOfView({ lat: first.lat, lng: first.lng, altitude: 2.1 }, 0);
+    globeInstance.pointOfView({ lat: first.lat, lng: first.lng, altitude: 1.75 }, 0);
     return;
   }
 
